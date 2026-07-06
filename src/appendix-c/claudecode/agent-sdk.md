@@ -1120,101 +1120,7 @@ for await (const msg of query({
 | **是否需 CLI** | 自动附带 | 仅需 Server 端 |
 | **执行隔离** | `cwd` + `settingSources` | Session 维度隔离 |
 
----
 
-## 相关章节
-
-- → [Claude Code SDK 与程序化集成](./sdk.md) — 三层次 SDK 总览（MCP / Hooks / CLI / 天气 Agent 案例）
-- → [Claude Code **Agent（智能体）** 设计与开发指南](./agent-architecture.md) — Filesystem Subagent 方式（配置文件比）
-- → [Claude Code 扩展机制](./extensions.md) — 六层扩展体系
-- → [Claude Code 命令参考](./commands.md) — CLI 命令参考
-- → [Claude Code 生态参考](./ecosystem.md) — 社区扩展和最佳实践
-- → [OpenCode SDK](../../appendix-b/opencode/agent-sdk.md) — 对应功能的对比参考
-- → [Agent SDK 官方文档](https://code.claude.com/docs/en/agent-sdk/overview) — Anthropic 官方 SDK 文档
-
----
-
-## 读者视角
-
-### 适用读者角色
-- 入门开发者 — 需要快速上手 Claude Code 的 Agent 体系
-- 智能体开发工程师 — 需要设计、调试、进化 Claude Code 中的自定义 Agent 和 Subagent
-- 效率开发者 — 已有 AI 工具经验，想通过 Claude Code 提升 2x+ 效率
-- 技术负责人 — 需要评估 Claude Code 的技术可行性和团队级 **Harness Engineering（驾驭工程）** 体系
-- **Skill（技能）**作者 — 需要开发自定义 Skill 和 MCP 桥接，实现团队最佳实践复用
-
-### 典型使用场景
-- 需要编程式驱动 Agent 引擎
-- 需要嵌入 Claude Code 到自定义应用中
-- 需要实现 CI/CD 流水线集成
-- 需要开发自定义工具和 MCP 服务器
-- 需要实现生产级 Agent 配置和管理
-
-### 使用示例
-```typescript:src/appendix-c/claudecode/agent-sdk.md
-import { query } from '@anthropic-ai/claude-agent-sdk'
-
-async function main() {
-  for await (const message of query({
-    prompt: '这个目录下有哪些文件？',
-    options: {
-      allowedTools: ['Bash', 'Glob'],
-      permissionMode: 'bypassPermissions',
-    },
-  })) {
-    if (message.type === 'assistant') {
-      for (const block of message.message.content) {
-        if ('text' in block) console.log(block.text)
-      }
-    }
-    if (message.type === 'result') {
-      console.log('Done:', message.subtype)
-    }
-  }
-}
-
-main()
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **第1步：安装 SDK**
-   ```bash
-   npm install @anthropic-ai/claude-agent-sdk
-   ```
-
-2. **第2步：初始化 Agent**
-   ```typescript:src/appendix-c/claudecode/agent-sdk.md
-   import { query } from '@anthropic-ai/claude-agent-sdk'
-   
-   for await (const message of query({
-     prompt: '分析这个代码库',
-     options: {
-       allowedTools: ['Read', 'Glob', 'Grep'],
-       permissionMode: 'acceptEdits',
-       maxTurns: 50,
-     },
-   })) {
-     // 处理消息
-   }
-   ```
-
-3. **第3步：配置 MCP 服务器**
-   ```typescript:src/appendix-c/claudecode/agent-sdk.md
-   import { createSdkMcpServer } from '@anthropic-ai/claude-agent-sdk'
-   
-   const mcpServer = createSdkMcpServer({
-     tools: [weatherTool],
-   })
-   ```
-
-### 与前/后文章的衔接
-- ← [Claude Code **Agent（智能体）** 设计与开发指南](./agent-architecture.md) — Subagent 配置方式对比参考
-- → [Claude Code SDK 与程序化集成](./sdk.md) — 三层次 SDK 总览
-
----
 
 ## 常见反模式
 
@@ -1257,3 +1163,13 @@ SDK 通过环境变量 `ANTHROPIC_API_KEY` 获取认证凭据。如果 Key 过�
 SDK 的 `sessionId` 参数依赖本地文件系统存储 Session 数据。在多容器或 Serverless 环境中，不同实例的文件系统不共享，`sessionId` 无法跨实例恢复上下文。即使在同一容器中，容器重启后 Session 文件也可能丢失。
 
 对于需要跨实例共享 Session 的场景，实现自定义的 Session 存储后端（数据库或 Redis）。将 Session 数据序列化后存储在外部系统中，在新实例启动时反序列化恢复。不要依赖本地文件系统作为 Session 持久化的唯一机制。
+
+## 相关章节
+
+- → [Claude Code SDK 与程序化集成](./sdk.md) — 三层次 SDK 总览（MCP / Hooks / CLI / 天气 Agent 案例）
+- → [Claude Code **Agent（智能体）** 设计与开发指南](./agent-architecture.md) — Filesystem Subagent 方式（配置文件比）
+- → [Claude Code 扩展机制](./extensions.md) — 六层扩展体系
+- → [Claude Code 命令参考](./commands.md) — CLI 命令参考
+- → [Claude Code 生态参考](./ecosystem.md) — 社区扩展和最佳实践
+- → [OpenCode SDK](../../appendix-b/opencode/agent-sdk.md) — 对应功能的对比参考
+- → [Agent SDK 官方文档](https://code.claude.com/docs/en/agent-sdk/overview) — Anthropic 官方 SDK 文档

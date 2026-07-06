@@ -115,6 +115,24 @@ npx opencode -m "run tests and fix failures" --permission-mode acceptEdits
 | **ocx** | 扩展管理器，支持便携式隔离 Profile，可在不同项目中复用 Agent 配置 |
 | **opencode-browser** | Browser MCP 插件，支持浏览器自动化，适合 E2E 循环 |
 
+### 并行 Agent 运行器
+
+Agent 工作流自动化从单一进程扩展到多进程并行执行后，社区涌现了一批利用 **git worktree** 实现任务隔离的并行 Agent 运行器：
+
+| 项目 | ⭐ | 语言 | 核心机制 | 亮点 |
+|-----|------|------|---------|------|
+| **vibe-kanban**（BloopAI） | 24.8K | TypeScript | git worktree 隔离，看板 UI 管理多 Agent 进度 | 最早推广 worktree 隔离模式，已进入 sunsetting 维护阶段 |
+| **Claude Squad**（smtg-ai） | ~8K | Go | TUI 界面，任务拆分到多个 Agent 并行执行 | 纯 Go 单二进制，无 Node.js 依赖，git worktree 隔离 |
+| **Batty**（battsh） | — | Rust | tmux 会话管理，test gate 验证门禁 | Rust 静态编译，测试门禁确保输出质量 |
+| **Shard**（nihalgunu） | — | Python | DAG 任务图编排，self-healing 自愈重试 | 有向无环图依赖管理，失败自动重试 |
+| **Agent Pipeline**（FRE-Studios） | — | TypeScript | 文件驱动流水线，YAML 配置 Pipeline | 声明式 Pipeline，适合 CI/CD 集成 |
+
+**关键趋势：**
+- **git worktree** 已成为 Agent 并行执行的标准隔离机制，避免多个 Agent 进程之间的文件冲突
+- 从单一 Agent 到 **Agent 团队**（Squad/Fleet）的范式转换是共同方向
+- OpenCode 的 Plugin 路线（OMI/slim）与外部运行器路线形成互补，Plugin 方案集成度更高，外部运行器方案独立性强
+- **测试门禁 + 自愈重试**成为新竞争点，确保并行执行结果的质量
+
 ### 会话与持久化
 
 | 资源 | 说明 |
@@ -183,7 +201,8 @@ OpenCode 的 Plugin 系统允许通过 JavaScript/TypeScript 模块扩展 Agent 
 
 | 项目 | 说明 |
 |------|------|
-| **oh-my-openagent** | 全能插件：后台 Agent、LSP/AST/MCP 工具预置 |
+| **oh-my-openagent** | 全能插件：11 Agent 三层架构（规划→编排→执行），60+ Hook，Team Mode，3-tier MCP |
+| **oh-my-opencode-slim** | 轻量插件：7 Agent Hub-and-Spoke V2 架构，预设驱动配置（OpenAI/OpenCode Go），Council 多模型共识，$30 Preset |
 | **opencode-browser** | Browser MCP 插件 |
 | **opencode-mcp** | OpenCode 命令 MCP 封装 |
 | **opencode.nvim** | Neovim 编辑器集成 |
@@ -228,7 +247,8 @@ npx buyskills install <skill-name>                 # 通过 BuySkills CLI
 | 项目 | ⭐ | 工程化分类 | 说明 |
 |-----|-----|-----------|------|
 | **awesome-opencode** | 7.8K | 生态聚合 | 90+ 收录项目 |
-| **oh-my-openagent** | 高 | 编排 + 安全 | Plugin 扩展 + LSP/AST 工具预置 |
+| **oh-my-openagent** | 64.8K | 编排 + 安全 | 11 Agent 三层架构，全能 Plugin 扩展 |
+| **oh-my-opencode-slim** | 6.5K | 编排 + 轻量 | 7 Agent Hub-and-Spoke V2，预算友好 $30 Preset |
 | **ocx** | — | 配置隔离 | Profile 管理，支持环境隔离 |
 | **opencode-manager** | — | 会话管理 | 多实例并行运行 |
 | **OpenCode-Everything-You-Need-to-Know** | 270 | 教程 | 安装到自定义 Agent、Skill、Plugin、MCP |
@@ -281,101 +301,7 @@ npx buyskills install <skill-name>                 # 通过 BuySkills CLI
 - **Provider 配置**：Pi Agent 通过 `~/.pi/config.yaml` 配置 Provider；OpenCode 通过 `opencode.json` 管理。迁移时需将 Provider 定义从 YAML 转为 JSON 格式
 - **命令体系**：Pi Agent 的 `/model`、`/system` 等命令在 OpenCode 中有对应实现（`/models`、`/prompt`），路径不同但功能类似
 
-## 相关章节
 
-- → [OpenCode 内置能力](./capabilities.md) — 命令、工具、自定义扩展的完整参考
-- → [Plugin 系统参考](./plugins.md) — Plugin API、Hook 点、安全实践
-- → [MCP 服务器](../../06-advanced/mcp-servers.md) — MCP 协议在 OpenCode 中的配置和实践
-- → [Skill 开发](../../05-skills/) — 创建和发布自定义 Skill
-- → [Pi Agent 迁移指南](../../appendix-d/pi/ecosystem.md#迁移指南) — 从 OpenCode/Claude Code 迁移到 Pi Agent
-
----
-
-## 读者视角
-
-### 适用读者角色
-- 入门开发者 — 适合快速上手 OpenCode 的基础能力，了解核心概念和常用命令
-- 智能体开发工程师 — 需要设计、调试、进化 AI 编码智能体，建立系统化的 Agent 工程体系
-- 效率开发者 — 已用 AI 工具，想掌握 Agent 编排和工作流模式，提升日常开发效率 2x+
-- 技术负责人 — 团队技术决策者，关注标准化，建立团队级 Harness Engineering 体系
-- Skill 作者 — 有 AI 使用经验，想开发高质量、可复用的 Skill
-- 工程经理 — 评估团队工具选型，判断 OpenCode 的投资回报率
-- 需求分析师/产品经理 — 验证需求覆盖完整性，评估内容价值主张
-- 系统架构师/技术顾问 — 评估 OpenCode 的技术可行性、架构集成与安全合规
-- 后端开发者/API 工程师 — 将 AI Agent 嵌入后端开发工作流，掌握 MCP 服务端集成
-- 前端开发者/UI 工程师 — 将 Agent 编排应用到前端场景，类比理解 Skill 系统
-- 文档 UX 专家 — 确保文档可读性、Mermaid 规范、移动端/无障碍体验
-- 技术审校/QA 编辑 — 建立质量门禁，验证代码示例可运行性、术语一致性
-- 安全工程师/架构师 — 建立 OpenCode 安全基线，评估企业级合规
-- 安全研究人员/红队成员 — 评估 AI Agent 攻击面，利用 Agent 自动化安全测试
-
-### 典型使用场景
-- 快速上手 OpenCode，完成第一个成功的尝试
-- 设计和调试 AI 智能体，建立系统化的 Agent 工程体系
-- 掌握 Agent 编排和工作流模式，提升日常开发效率
-- 建立团队级 Harness Engineering 体系，进行技术决策
-- 开发高质量、可复用的 Skill，封装领域知识
-- 评估 OpenCode 的投资回报率，进行工具选型决策
-- 验证需求覆盖完整性，评估内容价值主张
-- 评估 OpenCode 的技术可行性，进行架构集成与安全合规
-- 将 AI Agent 嵌入后端开发工作流，实现 MCP 服务端集成
-- 将 Agent 编排应用到前端场景，类比理解 Skill 系统
-- 确保文档可读性、Mermaid 规范、移动端/无障碍体验
-- 建立质量门禁，验证代码示例可运行性、术语一致性
-- 建立 OpenCode 安全基线，评估企业级合规
-- 评估 AI Agent 攻击面，利用 Agent 自动化安全测试
-
-### 使用示例
-```bash
-# 快速上手 OpenCode
-opencode serve
-
-# 创建项目知识库
-opencode /init
-
-# 使用自定义 Skill
-opencode "分析代码质量"
-
-# 执行自动化安全审计
-opencode /ralph-loop
-
-# 并行执行多个任务
-opencode /hyperplan
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **第1步：初始化项目**
-   ```bash
-   opencode /init
-   ```
-
-2. **第2步：配置 Provider**
-   ```json
-   {
-     "providers": {
-       "anthropic": {
-         "apiKey": "sk-ant-...",
-         "defaultModel": "claude-3-5-sonnet-20241022"
-       }
-     }
-   }
-   ```
-
-3. **第3步：加载 Skill**
-   ```bash
-   opencode skills add myorg/my-skill
-   ```
-
-### 与前/后文章的衔接
-- ← [OpenCode 内置能力](./capabilities.md) — 了解 OpenCode 的核心功能和能力
-- → [OpenCode 内置命令参考](./commands.md) — 详细了解每个命令的用法和参数
-
-> 数据来源：官方文档、awesome-opencode 注册表、skills.sh 排行榜、BuySkills 市场。数据截止 2026 年 6 月。
-
----
 
 ## 常见反模式
 
@@ -434,3 +360,10 @@ MCP 服务器分为本地（stdio）和远程（HTTP/WebSocket）两种模式。
 ### MCP 服务器连接失败拖慢 Agent 响应
 
 如果配置的 MCP 服务器启动失败或网络不可达，Agent 在每次工具调用时都会尝试连接并等待超时，导致响应延迟从毫秒级膨胀到秒级。症状是 Agent 行为正常但速度明显变慢，用户以为是模型响应慢，实际上是 MCP 连接超时在拖后腿。建议在启动 OpenCode 时检查所有 MCP 服务器的连接状态（`/plugin list` 或日志），确保每个启用的 MCP 服务器都能正常响应。
+
+## 相关章节
+
+- → [OpenCode 内置能力](./capabilities.md) — 命令、工具、自定义扩展的完整参考
+- → [Plugin 系统参考](./plugins.md) — Plugin API、Hook 点、安全实践
+- → [MCP 服务器](../../06-advanced/mcp-servers.md) — MCP 协议在 OpenCode 中的配置和实践
+- → [Skill 开发](../../05-skills/) — 创建和发布自定义 Skill

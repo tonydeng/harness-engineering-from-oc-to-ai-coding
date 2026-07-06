@@ -551,68 +551,8 @@ your-project/
 | **生态规模** | 9,000+ 插件 | 较小 |
 | **学习曲线** | 配置驱动，声明式 | 代码驱动，编程式 |
 
-## 读者视角
 
-### 使用示例
 
-场景：通过 MCP 服务器将外部数据库集成到 Claude Code 工作流。
-
-1. 在 `~/.claude/servers.json` 中注册 Postgres MCP 服务器
-2. 重启 Claude Code，自动发现并使用 `query_database` 工具
-3. 在对话中直接说"查询最近 10 条用户记录"
-
-```json
-{
-  "mcpServers": {
-    "postgres": {
-      "command": "node",
-      "args": ["/path/to/mcp-postgres-server/index.js"],
-      "env": {
-        "PGHOST": "localhost",
-        "PGDATABASE": "myapp"
-      }
-    }
-  }
-}
-```
-
-### 工程化示例
-
-场景：CI 中自动监督 MCP 工具调用权限。
-
-```yaml
-# .github/workflows/audit-mcp.yml
-name: MCP 权限审计
-on:
-  push:
-    paths:
-      - '.claude/servers.json'
-jobs:
-  audit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: 检查高风险 MCP 工具
-        run: |
-          HAS_SHELL=$(jq '.mcpServers | to_entries[] | select(.value.command == "bash" or .value.command == "sh")' .claude/servers.json)
-          if [ -n "$HAS_SHELL" ]; then
-            echo "❌ 高风险: MCP 暴露 Shell 执行能力"
-            exit 1
-          fi
-          echo "✅ MCP 权限审计通过"
-```
-
-## 相关章节
-
-- → [Claude Code 内置能力](./capabilities.md) — 命令、工具集、配置方式的完整参考
-- → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法
-- → [Claude Code 生态参考](./ecosystem.md) — 社区项目、最佳实践和集成工作流
-- → [OpenCode Plugin 系统参考](../../appendix-b/opencode/plugins.md) — OpenCode 插件系统对比参考
-- → [MCP 服务器](../../06-advanced/mcp-servers.md) — MCP 协议在 OpenCode 中的配置和实践
-
-> 数据来源：Anthropic 官方文档 code.claude.com/docs，社区项目 awesome-claude-code。基于 Claude Code v2.1.x（2026 年 6 月）。Claude Code 生态发展迅速，建议参考官方文档获取最新信息。
-
----
 
 ## 常见反模式
 
@@ -673,3 +613,13 @@ Skills 的内容分三级加载：YAML frontmatter 始终加载，SKILL.md 正�
 MCP 支持 stdio、http 和 sse 三种传输类型。stdio 适合本地工具（最低延迟、最高安全性），http 适合远程服务。许多开发者习惯性地使用 http 传输连接本地 MCP 服务器，这增加了不必要的网络开销和安全暴露面。
 
 本地 MCP 服务器应该使用 stdio 传输，远程服务才使用 http。stdio 通信通过标准输入输出进行，不监听任何端口，不受网络攻击影响。如果你的 MCP 服务器只在本地运行，使用 http 传输不仅浪费资源，还可能在本地暴露一个 HTTP 端口。
+
+## 相关章节
+
+- → [Claude Code 内置能力](./capabilities.md) — 命令、工具集、配置方式的完整参考
+- → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法
+- → [Claude Code 生态参考](./ecosystem.md) — 社区项目、最佳实践和集成工作流
+- → [OpenCode Plugin 系统参考](../../appendix-b/opencode/plugins.md) — OpenCode 插件系统对比参考
+- → [MCP 服务器](../../06-advanced/mcp-servers.md) — MCP 协议在 OpenCode 中的配置和实践
+
+> 数据来源：Anthropic 官方文档 code.claude.com/docs，社区项目 awesome-claude-code。基于 Claude Code v2.1.x（2026 年 6 月）。Claude Code 生态发展迅速，建议参考官方文档获取最新信息。

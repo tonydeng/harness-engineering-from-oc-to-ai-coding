@@ -531,85 +531,7 @@ Claude: 正在通过天气 MCP 服务器查询三个城市...
 
 ---
 
-## 读者视角
 
-### 适用读者角色
-- 入门开发者 — 需要快速上手 Claude Code 的 Agent 体系
-- 智能体开发工程师 — 需要设计、调试、进化 Claude Code 中的自定义 Agent 和 Subagent
-- 效率开发者 — 已有 AI 工具经验，想通过 Claude Code 提升 2x+ 效率
-- 技术负责人 — 需要评估 Claude Code 的技术可行性和团队级 **Harness Engineering（驾驭工程）** 体系
-- **Skill（技能）**作者 — 需要开发自定义 Skill 和 MCP 桥接，实现团队最佳实践复用
-
-### 典型使用场景
-- 需要编程式驱动 Agent 引擎
-- 需要嵌入 Claude Code 到自定义应用中
-- 需要实现 CI/CD 流水线集成
-- 需要开发自定义工具和 MCP 服务器
-- 需要实现生产级 Agent 配置和管理
-
-### 使用示例
-```bash
-# 安装 MCP 服务器
-claude mcp add --transport http notion https://mcp.notion.com/mcp
-
-# 配置 Hook
-claude /hooks
-
-# 打包插件
-claude plugin validate ./my-plugin --strict
-
-# 启动 Claude Code
-claude
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **第1步：MCP 服务器配置**
-   ```json
-   // .claude/settings.json
-   {
-     "mcpServers": {
-       "github": {
-         "command": "npx",
-         "args": ["-y", "@modelcontextprotocol/server-github"],
-         "env": {
-           "GITHUB_TOKEN": "ghp_..."
-         }
-       }
-     }
-   }
-   ```
-
-2. **第2步：Hook 配置**
-   ```json
-   // .claude/settings.json
-   {
-     "hooks": {
-       "PostToolUse": {
-         "command": "node",
-         "args": [".claude/hooks/validate-output.js"],
-         "timeout": 10000
-       }
-     }
-   }
-   ```
-
-3. **第3步：插件打包**
-   ```bash
-   # 验证插件
-   claude plugin validate ./my-plugin --strict
-   
-   # 安装插件
-   claude plugin install ./my-plugin
-   ```
-
-### 与前/后文章的衔接
-- ← [Claude **Agent（智能体）** SDK：编程式 Agent 开发](./agent-sdk.md) — `@anthropic-ai/claude-agent-sdk` 深入参考
-- → [Claude Code 生态参考](./ecosystem.md) — 社区扩展和最佳实践
-
----
 
 ## 常见反模式
 
@@ -670,3 +592,8 @@ Hook 脚本通过环境变量（`$TOOL_NAME`、`$TOOL_INPUT`、`$TOOL_OUTPUT`）
 在 Windows 上使用 `echo "query" | claude --print` 进行管道输入时，PowerShell 和 cmd.exe 的默认编码（GBK/UTF-16）可能导致中文内容传递给 Claude 时出现乱码。Claude Code 内部使用 UTF-8，管道输入的编码不匹配会导致 prompt 被错误解析。
 
 Windows 环境中使用管道输入时，确保内容以 UTF-8 编码传递。PowerShell 中使用 `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` 设置输出编码，或者将 prompt 写入 UTF-8 编码的文件后用 `Get-Content` 读取。
+
+## 相关章节
+
+- ← [Claude **Agent（智能体）** SDK：编程式 Agent 开发](./agent-sdk.md) — `@anthropic-ai/claude-agent-sdk` 深入参考
+- → [Claude Code 生态参考](./ecosystem.md) — 社区扩展和最佳实践

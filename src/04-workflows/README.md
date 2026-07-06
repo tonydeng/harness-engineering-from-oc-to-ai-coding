@@ -29,6 +29,7 @@
 | [自定义工作流](custom-workflows.md) | 使用 Workflow DSL 定义自定义流程、门禁和回滚逻辑 |
 | [Agent 派生模式](agent-derivation.md) | 从父 Agent 动态生成子 Agent 处理子任务的设计模式 |
 | [Teams 并行 Agent 协作](teams-collaboration.md) | 同一进程内多 Agent 实例的并行协作机制与通信协议 |
+| [oh-my-opencode-slim：轻量级 Agent 编排方案](slim-alternative.md) | 轻量级 Agent 编排方案：Hub-and-Spoke 架构，预设驱动，$30 预算控制 |
 
 ## 工作流模式统一选择矩阵
 

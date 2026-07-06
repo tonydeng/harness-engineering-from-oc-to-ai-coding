@@ -296,89 +296,7 @@ Claude Code 的权限提示虽然安全，但频繁弹出会打断工作流。�
 
 ---
 
-## 读者视角
 
-### 适用读者角色
-- 入门开发者 — 需要快速上手 Claude Code，了解其内置命令和工具集
-- 智能体开发工程师 — 需要设计、调试、进化 Claude Code 中的自定义 Agent 和 Subagent
-- 效率开发者 — 已有 AI 工具经验，想通过 Claude Code 提升 2x+ 效率
-- 技术负责人 — 需要评估 Claude Code 的技术可行性和团队级 **Harness Engineering（驾驭工程）** 体系
-- Skill作者 — 需要开发自定义 Skill 和 MCP 桥接，实现团队最佳实践复用
-
-### 典型使用场景
-- 新项目首次使用 Claude Code 时初始化配置
-- 需要快速上手 Claude Code 的内置命令和工具集
-- 需要设计和实现自定义 Agent 和 Subagent
-- 需要评估 Claude Code 是否适合团队需求
-- 需要开发可复用的 Skill 和 MCP 服务器
-
-### 使用示例
-```bash
-# 初始化新项目
-claude /init
-
-# 查看当前会话 Token 使用情况
-claude /cost
-
-# 诊断环境问题
-claude /doctor
-
-# 切换到特定模型
-claude /model claude-sonnet-4-20250514
-
-# 进入规划模式（只读分析）
-claude /plan
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **第1步：项目初始化**
-   ```bash
-   # 初始化项目，生成 CLAUDE.md
-   claude /init
-   ```
-
-2. **第2步：权限配置**
-   ```json
-   // .claude/settings.json
-   {
-     "permissions": {
-       "allow": [
-         "Bash(npm test)",
-         "Bash(npm run build)",
-         "Write(src/**)"
-       ],
-       "deny": [
-         "Bash(rm -rf *)",
-         "Write(.env*)"
-       ]
-     }
-   }
-   ```
-
-3. **第3步：MCP 服务器配置**
-   ```json
-   // .claude/settings.json
-   {
-     "mcpServers": {
-       "github": {
-         "command": "npx",
-         "args": ["-y", "@modelcontextprotocol/server-github"],
-         "env": {
-           "GITHUB_TOKEN": "ghp_..."
-         }
-       }
-     }
-   }
-   ```
-
-### 与前/后文章的衔接
-- ← [Claude Code 扩展机制](./extensions.md) — 详细讲解自定义命令和 Skills 系统
-- → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法
-
----
 
 ## 常见反模式
 
@@ -439,3 +357,8 @@ Claude Code 在 MCP 服务器连接失败时不会中断会话，而是静默降
 Claude Code 的自动压缩（Compaction）在上下文接近窗口上限时触发，它会对较早的对话历史进行摘要。这意味着你在会话早期给出的详细指令可能在压缩后被简化或丢失，Agent 的行为在长会话中可能偏离预期。
 
 关键规则和约束应该放在 CLAUDE.md 中而非对话 prompt 中。CLAUDE.md 在每次请求时都会重新注入，不受压缩影响。对于需要跨整个会话保持的重要状态，使用 `/compact` 时附带自定义指令来保留关键信息，或者拆分为多个短会话。
+
+## 相关章节
+
+- ← [Claude Code 扩展机制](./extensions.md) — 详细讲解自定义命令和 Skills 系统
+- → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法

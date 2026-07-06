@@ -318,97 +318,7 @@ Skills 作为可复用指令集，在 Harness Engineering 中扮演"质量门禁
 - **命令体系**：Pi Agent 的 `/model`、`/system` 等命令在 Claude Code 中没有直接对应，需通过 `CLAUDE.md` 配置预设系统提示词来替代
 - **迁移前提**：如果项目需要多模型支持或复杂 Plugin 生态，建议先评估 OpenCode 或保留 Pi Agent
 
-## 相关章节
 
-- → [Claude Code 内置能力](./capabilities.md) — 命令、工具、配置方式的完整参考
-- → [OpenCode 生态参考](../../appendix-b/opencode/ecosystem.md) — OpenCode 开源生态对比
-- → [MCP 服务器](../../06-advanced/mcp-servers.md) — MCP 协议在 OpenCode 中的配置和实践
-- → [生态对比](../../01-introduction/ecosystem-comparison.md) — AI 编程工具生态全景
-
----
-
-## 读者视角
-
-### 适用读者角色
-- 入门开发者 — 需要快速上手 Claude Code 的 Agent 体系
-- 智能体开发工程师 — 需要设计、调试、进化 Claude Code 中的自定义 Agent 和 Subagent
-- 效率开发者 — 已有 AI 工具经验，想通过 Claude Code 提升 2x+ 效率
-- 技术负责人 — 需要评估 Claude Code 的技术可行性和团队级 Harness Engineering 体系
-- **Skill（技能）**作者 — 需要开发自定义 Skill 和 MCP 桥接，实现团队最佳实践复用
-
-### 典型使用场景
-- 需要查找 Claude Code 社区扩展和最佳实践
-- 需要了解 MCP 服务器生态和集成工作流
-- 需要评估 Claude Code 与 OpenCode 的生态对比
-- 需要查找官方和社区资源
-- 需要进行工具迁移和对比
-
-### 使用示例
-```bash
-# 查找 MCP 服务器
-claude mcp list
-
-# 添加 MCP 服务器
-claude mcp add --transport http notion https://mcp.notion.com/mcp
-
-# 配置 Hook
-claude /hooks
-
-# 打包插件
-claude plugin validate ./my-plugin --strict
-
-# 启动 Claude Code
-claude
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **第1步：MCP 服务器配置**
-   ```json
-   // .claude/settings.json
-   {
-     "mcpServers": {
-       "github": {
-         "command": "npx",
-         "args": ["-y", "@modelcontextprotocol/server-github"],
-         "env": {
-           "GITHUB_TOKEN": "ghp_..."
-         }
-       }
-     }
-   }
-   ```
-
-2. **第2步：Hook 配置**
-   ```json
-   // .claude/settings.json
-   {
-     "hooks": {
-       "PostToolUse": {
-         "command": "node",
-         "args": [".claude/hooks/validate-output.js"],
-         "timeout": 10000
-       }
-     }
-   }
-   ```
-
-3. **第3步：插件打包**
-   ```bash
-   # 验证插件
-   claude plugin validate ./my-plugin --strict
-   
-   # 安装插件
-   claude plugin install ./my-plugin
-   ```
-
-### 与前/后文章的衔接
-- ← [Claude Code 内置能力](./capabilities.md) — 命令、工具、配置方式的完整参考
-- → [OpenCode 生态参考](../../appendix-b/opencode/ecosystem.md) — OpenCode 开源生态对比
-
----
 
 ## 常见反模式
 
@@ -469,3 +379,10 @@ Claude Code 的 Skills 和 OpenCode 的 Skills 都遵循 SKILL.md + YAML frontma
 Claude Code 按特定目录结构自动发现 Skills（`~/.claude/skills/<name>/SKILL.md` 或 `.claude/skills/<name>/SKILL.md`）。如果目录层级不正确（比如把 SKILL.md 直接放在 `.claude/skills/` 而非子目录中），或者文件名不是 `SKILL.md`，自动发现机制会静默跳过，不产生任何错误提示。
 
 创建新 Skill 时，严格遵循目录结构规范。使用 `/skills` 命令验证 Skill 是否被正确识别。如果 Skill 安装后没有出现在列表中，首先检查目录层级和文件名是否正确，然后检查 YAML frontmatter 的 `name` 和 `description` 字段是否完整。
+
+## 相关章节
+
+- → [Claude Code 内置能力](./capabilities.md) — 命令、工具、配置方式的完整参考
+- → [OpenCode 生态参考](../../appendix-b/opencode/ecosystem.md) — OpenCode 开源生态对比
+- → [MCP 服务器](../../06-advanced/mcp-servers.md) — MCP 协议在 OpenCode 中的配置和实践
+- → [生态对比](../../01-introduction/ecosystem-comparison.md) — AI 编程工具生态全景

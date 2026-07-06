@@ -286,18 +286,19 @@ graph LR
 }
 ```
 
-### 4.2 HybridRetriever（混合检索）
+### 4.2 VectorRetrievalService（混合检索）
 
-使用 pgvector 同时承载向量搜索和 FTS5 全文搜索：
+使用 pgvector 同时承载向量搜索和 FTS5 全文搜索。实际实现采用 DDD 四层：Controller 暴露 REST API，`AttckQueryAppService` 编排业务，`HybridRetrieverService` 接口定义领域协议，`VectorRetrievalService` 在基础设施层完成具体检索逻辑：
 
-```sql:examples/attck-rag/schema.sql
+```sql:examples/attck-rag/config/schema.sql
 -- 向量 + 全文 + 元数据 三合一表
 CREATE TABLE attck_chunks (
     id UUID PRIMARY KEY,
     chunk_text TEXT NOT NULL,
-    embedding vector(768),           -- bge-small-zh
-    metadata JSONB,                  -- ta_id, t_id, level, ...
-    created_at TIMESTAMPTZ DEFAULT NOW()
+    embedding vector(768),               -- bge-small-zh
+    metadata JSONB NOT NULL DEFAULT '{}',-- ta_id, t_id, level, ...
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- 向量索引（IVFFlat）
@@ -310,27 +311,45 @@ CREATE INDEX idx_attck_fts ON attck_chunks
 
 -- 元数据过滤索引
 CREATE INDEX idx_attck_metadata ON attck_chunks USING GIN (metadata);
+
+-- 级别过滤索引（用于渐进披露的 level 字段快速过滤）
+CREATE INDEX idx_attck_level ON attck_chunks ((metadata ->> 'level'));
 ```
 
-RRF 融合算法——5 行核心逻辑：
+实际实现采用 DDD 四层架构——`VectorRetrievalService` 在基础设施层实现 `HybridRetrieverService` 接口，使用 Spring AI 1.1.x 的 `SearchRequest.Builder` 进行向量检索，`AttckChunkRepository` 提供全文检索能力。RRF 融合算法——5 行核心逻辑：
 
-```java:examples/attck-rag/HybridRetriever.java
-public List<ScoredNode> retrieve(String query, int topK) {
-    // 向量检索得分
-    List<ScoredNode> vecResults = vectorStore.similaritySearch(query, topK * 2);
-    // 全文检索得分
-    List<ScoredNode> ftsResults = fullTextSearch(query, topK * 2);
-    // RRF 融合：sum(1 / (60 + rank))
+```java:examples/attck-rag/java/infrastructure/retrieval/VectorRetrievalService.java
+@Override
+public List<AttckChunk> retrieve(String query, QueryType queryType, int topK) {
+    // 超出检索（over-retrieve）提供更多候选给 RRF 融合
+    int overRetrieve = topK * DEFAULT_OVER_RETRIEVE;  // margin = 3x
+    // 向量检索（Spring AI SearchRequest.Builder）
+    SearchRequest searchRequest = SearchRequest.builder()
+            .query(query)
+            .topK(overRetrieve)
+            .similarityThreshold(0.3)
+            .build();
+    List<AttckChunk> vecResults = vectorSearch(searchRequest);
+    // 全文检索（Repository 层）
+    List<AttckChunk> ftsResults = chunkRepository.fullTextSearch(query, overRetrieve);
+    // RRF 融合：sum(1 / (60 + rank))，rank 从 1 开始
+    return fuse(vecResults, ftsResults, topK, queryType.getDisclosureDepth());
+}
+
+private List<AttckChunk> fuse(List<AttckChunk> vecResults,
+        List<AttckChunk> ftsResults, int topK, int depth) {
     Map<String, Double> rrfScores = new HashMap<>();
+    int K = 60;
     for (int i = 0; i < vecResults.size(); i++)
-        rrfScores.merge(vecResults.get(i).id(), 1.0 / (60 + i), Double::sum);
+        rrfScores.merge(vecResults.get(i).getId(), 1.0 / (K + i + 1), Double::sum);
     for (int i = 0; i < ftsResults.size(); i++)
-        rrfScores.merge(ftsResults.get(i).id(), 1.0 / (60 + i), Double::sum);
+        rrfScores.merge(ftsResults.get(i).getId(), 1.0 / (K + i + 1), Double::sum);
     
     return rrfScores.entrySet().stream()
         .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
         .limit(topK)
-        .map(e -> /* 回填节点内容 */)
+        .map(entry -> /* 按 ID 回填 AttckChunk */)
+        .filter(chunk -> passesDisclosureGate(chunk, depth))
         .toList();
 }
 ```
@@ -371,8 +390,8 @@ public List<ScoredNode> retrieve(String query, int topK) {
 ```mermaid
 graph LR
     Q[用户查询] --> QC{QueryClassifier}
-    QC -->|"正则匹配 T\\d{4}"| EX[exact]
-    QC -->|含'是什么/定义'| FA[factual]
+    QC -->|"正则匹配 T\\d{4}\\.?\\d{0,3}\|TA\\d{4}"| EX[exact]
+    QC -->|含'是什么/定义/包括哪些'| FA[factual]
     QC -->|默认| AN[analysis]
     
     EX -->|qwen2.5:3b ~2GB| R1[快速精确响应]
@@ -405,7 +424,7 @@ gantt
     
     section Phase 2 - 混合检索
     添加 pgvector FTS5 全文索引       :p2a, after p1d, 2d
-    HybridRetriever + RRF 融合        :p2b, after p2a, 2d
+    VectorRetrievalService + RRF 融合  :p2b, after p2a, 2d
     QueryClassifier + Model Cascade   :p2c, after p2b, 1d
     Progressive Disclosure            :p2d, after p2c, 2d
     

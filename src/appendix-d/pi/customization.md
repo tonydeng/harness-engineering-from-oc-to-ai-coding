@@ -557,108 +557,6 @@ Pi 官方推荐在 CI 中跑非 LLM 测试（`./test.sh` 或 `npm test`），验
 
 ---
 
-## 读者视角
-
-### 适用读者角色
-- 入门开发者 — Pi 的四层扩展体系降低了使用门槛，适合快速上手
-- 智能体开发工程师 — Extension API 为深度定制提供 TypeScript 支持
-- 效率开发者 — 丰富的扩展生态满足快速迭代需求
-- 技术负责人 — 容器化方案（Gondolin/Docker/OpenShell）满足企业安全要求
-- Skill 作者 — Skills 系统遵循标准化，易于创建和分享
-- 系统架构师 — 明确的安全边界和信任机制，便于架构评估
-- 安全工程师 — 安全模型透明，易于威胁建模和合规评估
-
-### 典型使用场景
-- 通过 Extensions 构建自定义工具，满足特定领域需求
-- 通过 Skills 注入领域知识和角色设定，提升 Agent 专业性
-- 通过 Prompt Templates 实现常用指令模板，减少重复工作
-- 通过 Themes 定制 UI 主题，适应团队偏好
-- 通过 Pi Packages 打包扩展，实现团队共享和分发
-- 通过 Gondolin 容器化方案实现安全隔离，满足企业需求
-- 通过 Pi Packages 安装扩展，实现快速功能扩展
-
-### 使用示例
-```bash
-# 安装 Pi Core
-npm install -g @earendil-works/pi-coding-agent
-
-# 创建 Extension
-pi -e ./my-extension.ts
-
-# 加载 Skill
-/skill:weather-assistant
-
-# 使用 Prompt Template
-/cl
-
-# 切换主题
-/settings { "theme": "dark" }
-
-# 安装 Pi Package
-pi packages install my-pi-package
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **安装 Pi Core**
-   ```bash
-   npm install -g @earendil-works/pi-coding-agent
-   ```
-
-2. **创建 Extension 目录**
-   ```bash
-   mkdir -p ~/.pi/agent/extensions/my-extension
-   cd ~/.pi/agent/extensions/my-extension
-   ```
-
-3. **编写 Extension**
-   ```typescript:src/appendix-d/pi/customization.md
-   // my-extension/index.ts
-   import type { ExtensionAPI } from "@earendil-works/pi-agent-core";
-   
-   export default function (pi: ExtensionAPI) {
-     pi.registerTool({
-       name: "my_tool",
-       description: "我的自定义工具",
-       parameters: { type: "object", properties: {} },
-       execute: async () => "工具执行结果"
-     });
-   }
-   ```
-
-4. **启动 Pi**
-   ```bash
-   pi -e ~/.pi/agent/extensions/my-extension
-   ```
-
-5. **创建 Skill**
-   ```bash
-   # 创建 Skill 文件
-   echo "---
-name: weather-assistant
-description: 天气助手
----
-
-你是一个专业的天气助手。你的职责是：
-1. 查询指定城市的天气
-2. 格式化输出结果
-3. 提供天气建议
-" > ~/.pi/agent/skills/weather-assistant.md
-   ```
-
-6. **使用 Skill**
-   ```bash
-   /skill:weather-assistant
-   ```
-
-### 与前/后文章的衔接
-- ← [Pi Agent 概述与核心概念](./overview.md) — 提供 Pi 的设计哲学和核心架构
-- → [Pi **Agent（智能体）** SDK 与程序化集成](./sdk.md) — 学习 Pi 的程序化集成和 SDK 使用
-
----
-
 ## 常见反模式
 
 ### 用 Extension 做本应由 Skill 完成的事
@@ -718,3 +616,8 @@ Pi 支持 `.gitignore` 风格的忽略文件（`SKILL.md.ignore`）来排除特�
 当多个 Extension 监听同一个事件（如 `tool_call`）时，Pi 不保证执行顺序。如果你的两个 Extension 都监听 `tool_call` 事件并返回 `{ block: true }`，哪个先执行取决于 Extension 的加载顺序，而加载顺序可能因文件系统遍历顺序而不同。
 
 不要依赖多个 Extension 对同一事件的处理顺序。每个 Extension 的事件处理器应该独立工作，不假设自己是第一个或最后一个执行的。如果需要有序处理，考虑将多个逻辑合并到一个 Extension 中，用内部的优先级队列控制执行顺序。
+
+## 相关章节
+
+- ← [Pi Agent 概述与核心概念](./overview.md) — 提供 Pi 的设计哲学和核心架构
+- → [Pi **Agent（智能体）** SDK 与程序化集成](./sdk.md) — 学习 Pi 的程序化集成和 SDK 使用

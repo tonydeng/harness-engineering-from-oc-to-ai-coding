@@ -303,103 +303,6 @@ Extension 类型：
 | GitHub 源码 | [github.com/earendil-works/pi](https://github.com/earendil-works/pi) |
 | OSS 社区 Session | [pi.dev/sessions](https://pi.dev/sessions) |
 
-## 相关章节
-
-- → [Pi **Agent（智能体）** 扩展体系详解](./customization.md) — 四层扩展体系详解
-- → [Pi Agent 概述](./overview.md) — 设计哲学和核心架构
-- → [生态对比](../../01-introduction/ecosystem-comparison.md) — AI 编程工具生态全景
-
-> 数据来源：Pi Agent 官方文档、GitHub 仓库、npm 统计。数据截止 2026 年 6 月。
-
----
-
-## 读者视角
-
-### 适用读者角色
-- 入门开发者 — Pi 的生态资源丰富，降低了使用门槛，适合快速上手
-- 智能体开发工程师 — Pi 的 SDK 和 Extension API 为深度定制提供支持
-- 效率开发者 — Pi 的 Provider 策略和模型路由支持快速迭代
-- 技术负责人 — Pi 的容器化方案（Gondolin/Docker/OpenShell）满足企业安全要求
-- **Skill（技能）** 作者 — Pi 的 Skills 系统遵循标准化，易于创建和分享
-- 系统架构师 — Pi 的安全模型和信任机制，便于架构评估
-- 安全工程师 — Pi 的安全模型透明，易于威胁建模和合规评估
-
-### 典型使用场景
-- 通过 Provider 策略实现多模型切换，适应不同任务复杂度
-- 通过容器化方案实现安全隔离，满足企业需求
-- 通过 Session 管理实现持久化和分支管理，支持长时间运行的应用
-- 通过 Extension 体系实现自定义工具和命令，满足特定领域需求
-- 通过 Pi Packages 实现扩展分发和共享，实现团队协作
-- 通过安全模型实现威胁建模和合规评估，实现企业级安全合规
-- 通过模型路由实现不同复杂度任务的模型自动选择，实现高效工作流
-
-### 使用示例
-```bash
-# 安装 Pi Core
-npm install -g @earendil-works/pi-coding-agent
-
-# 启动 Pi
-pi
-
-# 使用 Provider 策略
-/model
-
-# 使用容器化方案
-pi -e ~/.pi/agent/extensions/gondolin
-
-# 使用 Session 管理
-/new
-/tree
-
-# 使用 Extension
-pi -e ./my-extension.ts
-
-# 安装 Pi Package
-pi packages install my-pi-package
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **安装 Pi Core**
-   ```bash
-   npm install -g @earendil-works/pi-coding-agent
-   ```
-
-2. **创建项目目录**
-   ```bash
-   mkdir -p my-project
-   cd my-project
-   ```
-
-3. **启动 Pi**
-   ```bash
-   pi --name "my task"
-   ```
-
-4. **使用 Provider 策略**
-   ```bash
-   /model
-   ```
-
-5. **使用容器化方案**
-   ```bash
-   pi -e ~/.pi/agent/extensions/gondolin
-   ```
-
-6. **使用 Session 管理**
-   ```bash
-   /new
-   # 输入提示词
-   ```
-
-### 与前/后文章的衔接
-- ← [Pi Agent 概述与核心概念](./overview.md) — 提供 Pi 的设计哲学和核心架构
-- → [Pi **Agent（智能体）** SDK 与程序化集成](./sdk.md) — 学习 Pi 的程序化集成和 SDK 使用
-
----
-
 ## 常见反模式
 
 ### 在生产环境中使用 --approve 跳过项目信任检查
@@ -459,3 +362,11 @@ Pi 的 Session 以 JSONL 格式存储在 `~/.pi/agent/sessions/` 目录中。当
 在 Docker 中运行 Pi 时，如果 Extension 依赖第三方 npm 包，需要在容器构建阶段安装这些依赖。常见的错误是只安装了 `@earendil-works/pi-coding-agent` 而没有安装 Extension 的依赖，导致 Extension 加载时 import 报错。
 
 在 Dockerfile 中先复制 Extension 的 `package.json` 并运行 `npm install`，再复制 Extension 源码。或者将 Extension 的依赖打包到 Pi Package 中，通过 `pi packages install` 一键安装。使用 `npm install --omit=dev` 确保只安装生产依赖，减小镜像体积。
+
+## 相关章节
+
+- → [Pi **Agent（智能体）** 扩展体系详解](./customization.md) — 四层扩展体系详解
+- → [Pi Agent 概述](./overview.md) — 设计哲学和核心架构
+- → [生态对比](../../01-introduction/ecosystem-comparison.md) — AI 编程工具生态全景
+
+> 数据来源：Pi Agent 官方文档、GitHub 仓库、npm 统计。数据截止 2026 年 6 月。
