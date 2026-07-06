@@ -33,6 +33,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 EXACT_PATTERN = re.compile(r'(T\d{4}(?:\.\d{3})?|TA\d{4})', re.IGNORECASE)
 FACTUAL_KEYWORDS = ["是什么", "定义", "含义", "编号", "包括哪些", "有哪些", "属于"]
+# 分析关键词：即使查询包含 TID，如果同时出现这些词，也优先走 analysis
+ANALYTICAL_KEYWORDS = ["怎么", "如何", "检测", "防御", "缓解", "实施", "阻止", "防护", "发现"]
 
 def classify_query(query: str) -> tuple[str, int]:
     """
@@ -42,13 +44,45 @@ def classify_query(query: str) -> tuple[str, int]:
         exact:    TID 精确匹配 → depth=1 (仅目标文档)
         factual:  事实/定义查询 → depth=2 (战术+技术)
         analysis: 推理/分析 → depth=3 (全量)
+
+    注意: "DLL侧加载怎么检测 T1059" 这类查询虽含 TID，
+          但"怎么检测"预示着分析意图，应走 analysis。
     """
-    if EXACT_PATTERN.search(query):
+    has_exact = bool(EXACT_PATTERN.search(query))
+    is_analytical = any(kw in query for kw in ANALYTICAL_KEYWORDS)
+
+    # 即使有 TID，如果同时包含分析关键词，走 analysis
+    if has_exact and is_analytical:
+        return "analysis", 3
+    if has_exact:
         return "exact", 1
     for kw in FACTUAL_KEYWORDS:
         if kw in query:
             return "factual", 2
     return "analysis", 3
+
+
+# ---------------------------------------------------------------------------
+# Input Validation
+# ---------------------------------------------------------------------------
+
+def validate_query(query: str) -> str | None:
+    """验证查询输入，返回错误消息或 None"""
+    if not query or not query.strip():
+        return "查询不能为空"
+    q = query.strip()
+    if len(q) < 2:
+        return "查询过短（至少 2 个字符）"
+    # XSS 检测
+    if re.search(r'<script[^>]*>', q, re.IGNORECASE):
+        return "查询包含不安全的 HTML 标签"
+    # SQL 注入特征检测
+    if re.search(
+        r"['\"]\s*(?:OR|AND|UNION|SELECT|DROP|DELETE|UPDATE|INSERT|ALTER|EXEC)\s",
+        q, re.IGNORECASE,
+    ):
+        return "查询包含 SQL 注入特征"
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -95,20 +129,44 @@ def disclosure_filter(chunks: list, depth: int) -> list:
         # 精确匹配：用户指明 TID，不限制层级
         return chunks
     allowed_levels = {2: {"tactic", "technique"}}
-    return [c for c in chunks if c.get("level") in allowed_levels.get(depth, set())]
+    return [c for c in chunks if c.get("meta", {}).get("level") in allowed_levels.get(depth, set())]
+
+
+# ---------------------------------------------------------------------------
+# FTS5 Query Sanitization
+# ---------------------------------------------------------------------------
+
+def _sanitize_fts5_query(query: str) -> str:
+    """FTS5 查询消毒：转义特殊字符防止解析异常
+
+    FTS5 中 . 用于列引用，: 用于列名前缀，
+    这会导致 T1059.009 这类 TID 被误解析为列引用而出错。
+    """
+    chars = []
+    for ch in query.strip():
+        if ch in '^*()+-~"':
+            chars.append(f'"{ch}"')
+        elif ch in '.:':
+            chars.append(f'"{ch}"')
+        else:
+            chars.append(ch)
+    return ' '.join(chars)
 
 
 # ---------------------------------------------------------------------------
 # Hybrid Search
 # ---------------------------------------------------------------------------
 
-def hybrid_search(conn: sqlite3.Connection, query: str, top_k: int, depth: int):
+def hybrid_search(conn: sqlite3.Connection, query: str, top_k: int, depth: int, rrf_k: int = 60):
     """
     双路检索 + RRF 融合
 
     向量路: sqlite-vec 自定义函数 (需已加载扩展)
     全文路: FTS5 MATCH
     融合:   RRF (Reciprocal Rank Fusion)
+
+    Args:
+        rrf_k: RRF 融合常数，默认 60（可从 config.rrf_constant 传入）
     """
     try:
         import numpy as np
@@ -142,8 +200,8 @@ def hybrid_search(conn: sqlite3.Connection, query: str, top_k: int, depth: int):
     # ---- FTS5 检索 ----
     fts_results = []
     try:
-        # 中文分词: 空格分隔单个字符作为简单分词
-        fts_query = " ".join(query.strip())
+        # 中文分词: 空格分隔单个字符作为简单分词 + 转义 FTS5 特殊字符
+        fts_query = _sanitize_fts5_query(query)
         cur = conn.execute(
             "SELECT a.rowid, a.chunk_text, a.metadata, "
             "  rank "
@@ -163,17 +221,16 @@ def hybrid_search(conn: sqlite3.Connection, query: str, top_k: int, depth: int):
         logger.warning(f"FTS5 检索失败: {e}")
 
     # ---- RRF 融合 ----
-    RRF_K = 60
     scores = {}
     docs = {}
 
     for r in vec_results:
         rid = r["rowid"]
-        scores[rid] = scores.get(rid, 0) + 1.0 / (RRF_K + r["rank"] + 1)
+        scores[rid] = scores.get(rid, 0) + 1.0 / (rrf_k + r["rank"] + 1)
         docs[rid] = r
     for r in fts_results:
         rid = r["rowid"]
-        scores[rid] = scores.get(rid, 0) + 1.0 / (RRF_K + r["rank"] + 1)
+        scores[rid] = scores.get(rid, 0) + 1.0 / (rrf_k + r["rank"] + 1)
         if rid not in docs:
             docs[rid] = r
 
@@ -292,6 +349,63 @@ def quality_report(answer: str, context: list, query_type: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Direct TID Lookup (Exact Match)
+# ---------------------------------------------------------------------------
+
+def direct_tid_lookup(conn: sqlite3.Connection, query: str, top_k: int) -> list:
+    """精确 TID 匹配：绕过向量 + RRF，直接 FTS5 / SQL 精确过滤
+
+    适用于 T1059、T1059.009 这类精确 TID 查询。
+    相比之下 hybrid_search() 使用向量相似度 + RRF 融合，
+    对精确 TID 查询反而会引入噪声。
+    """
+    tid_match = EXACT_PATTERN.search(query)
+    if not tid_match:
+        return []
+    tid = tid_match.group(1).upper()
+
+    # 方案 A：FTS5 精确 MATCH（最快）
+    try:
+        cur = conn.execute(
+            "SELECT a.rowid, a.chunk_text, a.metadata, "
+            "  0 AS rank "
+            "FROM attck_chunks_fts f "
+            "JOIN attck_chunks a ON f.rowid = a.rowid "
+            "WHERE attck_chunks_fts MATCH ? "
+            "ORDER BY rank LIMIT ?",
+            (tid, top_k),
+        )
+        rows = cur.fetchall()
+        if rows:
+            return [{
+                "rowid": row[0], "text": row[1],
+                "meta": json.loads(row[2]), "rank": i,
+                "source": "exact",
+            } for i, row in enumerate(rows)]
+    except Exception:
+        logger.debug("direct_tid_lookup FTS5 MATCH 回退到 SQL", exc_info=True)
+
+    # 方案 B：SQL json_extract 精确匹配（兜底）
+    try:
+        cur = conn.execute(
+            "SELECT rowid, chunk_text, metadata FROM attck_chunks "
+            "WHERE json_extract(metadata, '$.t_id') = ? "
+            "   OR json_extract(metadata, '$.sub_id') = ? "
+            "   OR json_extract(metadata, '$.ta_id') = ? "
+            "LIMIT ?",
+            (tid, tid, tid, top_k),
+        )
+        return [{
+            "rowid": row[0], "text": row[1],
+            "meta": json.loads(row[2]), "rank": i,
+            "source": "exact",
+        } for i, row in enumerate(cur)]
+    except Exception as e:
+        logger.warning(f"direct_tid_lookup SQL 回退也失败: {e}")
+        return []
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
@@ -355,12 +469,21 @@ def process_query(question: str, conn: sqlite3.Connection, cfg: AttckRagConfig):
     print(f"问题: {question}")
     print(f"{'='*60}")
 
+    # 0. 输入验证
+    err = validate_query(question)
+    if err:
+        print(f"⚠️ {err}\n")
+        return
+
     # 1. 查询分类 + 披露深度
     query_type, depth = classify_query(question)
     logger.debug("查询类型: %s, 披露深度: %d", query_type, depth)
 
-    # 2. 混合检索
-    results = hybrid_search(conn, question, cfg.top_k, depth)
+    # 2. 路由：EXACT 走直接 TID 查找（绕过向量 + RRF）
+    if query_type == "exact":
+        results = direct_tid_lookup(conn, question, cfg.top_k)
+    else:
+        results = hybrid_search(conn, question, cfg.top_k, depth, rrf_k=cfg.rrf_constant)
     if not results:
         print("(未检索到相关内容)\n")
         return

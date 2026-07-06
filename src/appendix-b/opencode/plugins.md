@@ -997,7 +997,27 @@ export default definePlugin({
 
 ---
 
-## 测试与调试
+## 适用场景与限制
+
+### Plugin 只能在 Agent 进程内运行
+
+Plugin 通过 `definePlugin` 注册，运行在 OpenCode Agent 的进程空间内。它无法访问独立的数据库连接池、无法运行独立的 HTTP 服务器、无法作为独立服务部署。如果你的扩展逻辑需要独立运行（如定时任务、Webhook 接收），应该用 MCP 服务器或外部服务实现，Plugin 只负责在 Agent 执行的关键节点拦截和转发。
+
+### OMO 扩展 Hook 依赖 oh-my-openagent
+
+本参考手册中列出的 53+ Hook 点（如 `onWorkflowStart`、`onAgentSelect`、`onQualityGate`）是 oh-my-openagent (OMO) 对 OpenCode Plugin 系统的扩展。原生 OpenCode 只提供 20+ 个 Hook 点。如果你的项目没有安装 OMO，使用这些扩展 Hook 的 Plugin 将无法加载。在团队中推广 Plugin 时，应明确标注需要 OMO 支持的 Hook 点。
+
+### Plugin 无法直接调用 MCP 工具
+
+Plugin 的 Tool Handler 可以调用外部 API，但无法直接调用已配置的 MCP 服务器提供的工具。MCP 工具是通过 OpenCode 的工具调度器暴露给 Agent 的，Plugin 运行在更底层的 Hook 链中。如果 Plugin 需要 MCP 工具的能力（如数据库查询），需要在 Tool Handler 中自行实现对应的 API 调用，而不是假设 MCP 工具可用。
+
+### TypeScript 编译和加载有延迟
+
+Plugin 使用 TypeScript 编写，在 OpenCode 启动时编译并加载。复杂的 Plugin（依赖多、逻辑多）可能导致启动延迟增加 2-5 秒。在开发阶段频繁修改 Plugin 代码时，每次重启 OpenCode 都要等待编译完成。建议在开发阶段使用 `bun build` 预编译 Plugin，或使用 `file://` 协议加载预编译的 JS 文件，减少等待时间。
+
+---
+
+## 常见失败与陷阱
 
 ### 本地测试工作流
 
@@ -1056,23 +1076,7 @@ expect(result.reject).toBe(true);
 
 ---
 
-## 读者视角
-
-### 适用读者角色
-- 入门开发者 — 适合快速上手 OpenCode 的基础能力，了解核心概念和常用命令
-- 智能体开发工程师 — 需要设计、调试、进化 AI 编码智能体，建立系统化的 Agent 工程体系
-- 效率开发者 — 已用 AI 工具，想掌握 Agent 编排和工作流模式，提升日常开发效率 2x+
-- 技术负责人 — 团队技术决策者，关注标准化，建立团队级 **Harness Engineering（驾驭工程）** 体系
-- Skill 作者 — 有 AI 使用经验，想开发高质量、可复用的 Skill
-- 工程经理 — 评估团队工具选型，判断 OpenCode 的投资回报率
-- 需求分析师/产品经理 — 验证需求覆盖完整性，评估内容价值主张
-- 系统架构师/技术顾问 — 评估 OpenCode 的技术可行性、架构集成与安全合规
-- 后端开发者/API 工程师 — 将 AI Agent 嵌入后端开发工作流，掌握 MCP 服务端集成
-- 前端开发者/UI 工程师 — 将 Agent 编排应用到前端场景，类比理解 Skill 系统
-- 文档 UX 专家 — 确保文档可读性、Mermaid 规范、移动端/无障碍体验
-- 技术审校/QA 编辑 — 建立质量门禁，验证代码示例可运行性、术语一致性
-- 安全工程师/架构师 — 建立 OpenCode 安全基线，评估企业级合规
-- 安全研究人员/红队成员 — 评估 AI Agent 攻击面，利用 Agent 自动化安全测试
+### Plugin 只能在 Agent 进程内运行
 
 ### 典型使用场景
 - 快速上手 OpenCode，完成第一个成功的尝试

@@ -31,6 +31,9 @@ class AttckRagConfig:
     table_name: str = "attck_chunks"
 
     # ---- Embedding ----
+    # Python: bge-small-zh-v1.5 → 384 维 (BAAI)
+    # Java:   nomic-embed-text-v1.5 → 768 维 (nomic-ai)
+    # 维度不匹配时无法跨语言复用索引文件，需各自构建
     embed_model: str = "BAAI/bge-small-zh-v1.5"
 
     # ---- Ollama ----

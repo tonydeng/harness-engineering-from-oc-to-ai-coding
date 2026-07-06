@@ -748,7 +748,15 @@ color: green
 
 **Subagent 通信链过长**：设计 A→B→C→D 的链式 Subagent 调用，中间任何一个 Agent 的输出偏差都会被下游放大。Claude Code 缺乏 OMO 那样的主 Agent 汇聚机制，链式调用的结果一致性难以保证。应优先选择星型或扇出（fan-out）模式，主 Agent 直接分发独立任务给多个 Subagent 并单独收集结果。
 
-## 常见错误与陷阱
+## 适用场景与限制
+
+**适用场景**：Claude Code 最适合**个人开发者和小团队**的日常编码。简洁的内置能力让"打开即用"成为可能；CLAUDE.md 的分层配置对单体应用和中小型项目匹配度极高；六层扩展体系（CLAUDE.md → Skills → MCP → Subagent → Hook → Plugin）让渐进式深入成为可能——项目从简单开始，随需求增长逐步叠加扩展层。
+
+**不适用场景**：当团队需要跨项目、跨团队的标准化 Agent 配置时，Claude Code 的文件级 CLAUDE.md 缺乏集中管理机制。每个开发者本地维护自己的 AGENTS.md，配置漂移不可避免。此时 OpenCode + OMO 的集中配置和 Skill 分发体系更适合团队标准化。
+
+**限制说明**：Claude Code 仅支持 Anthropic Claude 系列模型，无法利用 GPT-4o、Gemini 或本地模型的能力差异。这意味着对于某些任务（如结构化输出或数学推理），无法切换到可能更合适的模型。六层扩展体系虽然灵活，但各层之间的交互优先级和冲突解决规则需要人工排查，缺乏统一的调试工具。
+
+## 常见失败与陷阱
 
 **MCP 服务器选择错误**：为内置工具已经能胜任的任务引入 MCP 服务器。例如使用 MCP 文件系统服务器来做文件的增删改查，而 Claude Code 的 File Tools（Read/Write/Edit）已经优化了文件操作并内置了差异分析和冲突检测。MCP 应留给外部 API 调用和数据库访问。
 
@@ -758,14 +766,10 @@ color: green
 
 **Agent 记忆失效**：依赖 Agent 的长期记忆功能时没有检查记忆存储的状态。Claude Code 的记忆基于向量检索，如果知识库内容发生变化未及时重建索引，Agent 会检索到过期或冲突的信息。
 
-## 适用场景与限制
+## 相关章节
 
-**适用场景**：Claude Code 最适合**个人开发者和小团队**的日常编码。简洁的内置能力让"打开即用"成为可能；CLAUDE.md 的分层配置对单体应用和中小型项目匹配度极高；六层扩展体系（CLAUDE.md → Skills → MCP → Subagent → Hook → Plugin）让渐进式深入成为可能——项目从简单开始，随需求增长逐步叠加扩展层。
-
-**不适用场景**：当团队需要跨项目、跨团队的标准化 Agent 配置时，Claude Code 的文件级 CLAUDE.md 缺乏集中管理机制。每个开发者本地维护自己的 AGENTS.md，配置漂移不可避免。此时 OpenCode + OMO 的集中配置和 Skill 分发体系更适合团队标准化。
-
-**限制说明**：Claude Code 仅支持 Anthropic Claude 系列模型，无法利用 GPT-4o、Gemini 或本地模型的能力差异。这意味着对于某些任务（如结构化输出或数学推理），无法切换到可能更合适的模型。六层扩展体系虽然灵活，但各层之间的交互优先级和冲突解决规则需要人工排查，缺乏统一的调试工具。
-
-### 与前/后文章的衔接
-- ← [Claude Code 扩展机制](./extensions.md) — Subagent、Hooks、Plugins 完整参考
-- → [Claude Code 命令参考](./commands.md) — `/fork`、`/background`、`/agents` 命令详解
+- → [Claude Code 内置能力](./capabilities.md) — 命令、工具集、配置方式的完整参考
+- → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法
+- → [Claude Code 扩展机制参考](./extensions.md) — 六层扩展体系完整参考（CLAUDE.md、Skills、MCP、Subagent、Hook、Plugin）
+- → [Claude **Agent（智能体）** SDK：编程式 Agent 开发](./agent-sdk.md) — 通过 `@anthropic-ai/claude-agent-sdk` 编程式驱动 Agent
+- → [Agent 编排](../../02-core-concepts/agent-orchestration.md) — Agent 设计哲学和基础类型体系

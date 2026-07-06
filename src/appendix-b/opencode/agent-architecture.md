@@ -1054,7 +1054,15 @@ opencode /hyperplan
 
 **忽略模型差异**：为一个模型设计的 Agent prompt，不经调整直接用于另一个模型。Claude 擅长遵循长指令、GPT 擅长结构化输出、本地小模型需要更短的 prompt。OMO 支持多模型混排，但需要为每个模型适配 prompt 风格、约束数量和工具选择，而不是期望一套配置通吃。
 
-## 常见错误与陷阱
+## 适用场景与限制
+
+**适用场景**：h-agent 的 Category 编排体系最适合多步骤、多角色协作的复杂开发任务，例如"架构设计 → 代码生成 → 代码审查 → 测试编写"的全链路自动化。当任务可以拆分为原子化子任务、每个子任务需要不同专业能力时，Category 编排体系的价值最明显。
+
+**不适用场景**：对于单步、确定性的简单操作（如格式化代码、修改单个配置项），直接使用主 Agent 比编排子 Agent 更高效。Category 编排的启动开销（上下文传递、结果汇聚）在小任务上得不偿失。
+
+**限制说明**：当前的编排模型是星型拓扑——主 Agent 分发任务并汇聚结果，缺乏子 Agent 之间的直接通信能力。如果子 Agent A 的输出需要实时反馈给子 Agent B（而非通过主 Agent 中继），现有的编排模式会引入延迟和额外 token 消耗。此外，`run_in_background` 任务目前不支持跨会话持久化和恢复，会话中断后无法重新连接后台任务。
+
+## 常见失败与陷阱
 
 **Category 选型不当**：将需要大量视觉判断的任务交给 `quick` 或 `unspecified-high` Category。`visual-engineering` 不仅能处理前端代码，其底层模型经过视觉任务优化，对 UI 布局、动画时序、样式一致性有更好的理解。选 Category 时不要只看名字，要理解每个 Category 的模型特性。
 
@@ -1064,16 +1072,14 @@ opencode /hyperplan
 
 **异步任务的错误期望**：将 `run_in_background=true` 的异步 Agent 当作同步 Agent 使用，在未收到完成通知时就轮询结果。正确的模式是启动后台任务 → 继续其他工作 → 等待系统通知 → 通过 `background_output` 收集结果。
 
-## 适用场景与限制
+## 相关章节
 
-**适用场景**：h-agent 的 Category 编排体系最适合多步骤、多角色协作的复杂开发任务，例如"架构设计 → 代码生成 → 代码审查 → 测试编写"的全链路自动化。当任务可以拆分为原子化子任务、每个子任务需要不同专业能力时，Category 编排体系的价值最明显。
-
-**不适用场景**：对于单步、确定性的简单操作（如格式化代码、修改单个配置项），直接使用主 Agent 比编排子 Agent 更高效。Category 编排的启动开销（上下文传递、结果汇聚）在小任务上得不偿失。
-
-**限制说明**：当前的编排模型是星型拓扑——主 Agent 分发任务并汇聚结果，缺乏子 Agent 之间的直接通信能力。如果子 Agent A 的输出需要实时反馈给子 Agent B（而非通过主 Agent 中继），现有的编排模式会引入延迟和额外 token 消耗。此外，`run_in_background` 任务目前不支持跨会话持久化和恢复，会话中断后无法重新连接后台任务。
-
-### 与前/后文章的衔接
-- ← [OpenCode 内置能力](./capabilities.md) — 了解 OpenCode 的核心功能和能力
-- → [OpenCode 内置命令参考](./commands.md) — 详细了解每个命令的用法和参数
+- ← [OpenCode 内置能力](./capabilities.md) — Agent 章节的全景概览
+- ← [oh-my-openagent 集成](../../03-setup/oh-my-openagent-setup.md) — 安装和基础配置
+- → [OpenCode Plugin 系统参考](./plugins.md) — Hook 系统和 Plugin 开发
+- ← [多 Agent 协作](../../04-workflows/multi-agent-collab.md) — 后台任务机制和 Agent 编排实践
+- ← [Agent 编排](../../02-core-concepts/agent-orchestration.md) — Agent 设计哲学和类型体系
+- ← [Skill 开发](../../05-skills/) — Custom Agent 与 Skill 的组合使用
+- ← [生态参考](./ecosystem.md) — OMO 开源项目地址和社区资源
 
 > 数据来源：oh-my-openagent 官方文档（code-yeongyu/oh-my-openagent）。本文基于 v4.13.x 编写，最新版本以 GitHub 主仓库为准。
