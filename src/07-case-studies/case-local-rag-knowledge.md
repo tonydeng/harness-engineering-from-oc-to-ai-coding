@@ -286,18 +286,19 @@ graph LR
 }
 ```
 
-### 4.2 HybridRetriever（混合检索）
+### 4.2 VectorRetrievalService（混合检索）
 
-使用 pgvector 同时承载向量搜索和 FTS5 全文搜索：
+使用 pgvector 同时承载向量搜索和 FTS5 全文搜索。实际实现采用 DDD 四层：Controller 暴露 REST API，`AttckQueryAppService` 编排业务，`HybridRetrieverService` 接口定义领域协议，`VectorRetrievalService` 在基础设施层完成具体检索逻辑：
 
-```sql:examples/attck-rag/schema.sql
+```sql:examples/attck-rag/config/schema.sql
 -- 向量 + 全文 + 元数据 三合一表
 CREATE TABLE attck_chunks (
     id UUID PRIMARY KEY,
     chunk_text TEXT NOT NULL,
-    embedding vector(768),           -- bge-small-zh
-    metadata JSONB,                  -- ta_id, t_id, level, ...
-    created_at TIMESTAMPTZ DEFAULT NOW()
+    embedding vector(768),               -- bge-small-zh
+    metadata JSONB NOT NULL DEFAULT '{}',-- ta_id, t_id, level, ...
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- 向量索引（IVFFlat）
@@ -310,27 +311,45 @@ CREATE INDEX idx_attck_fts ON attck_chunks
 
 -- 元数据过滤索引
 CREATE INDEX idx_attck_metadata ON attck_chunks USING GIN (metadata);
+
+-- 级别过滤索引（用于渐进披露的 level 字段快速过滤）
+CREATE INDEX idx_attck_level ON attck_chunks ((metadata ->> 'level'));
 ```
 
-RRF 融合算法——5 行核心逻辑：
+实际实现采用 DDD 四层架构——`VectorRetrievalService` 在基础设施层实现 `HybridRetrieverService` 接口，使用 Spring AI 1.1.x 的 `SearchRequest.Builder` 进行向量检索，`AttckChunkRepository` 提供全文检索能力。RRF 融合算法——5 行核心逻辑：
 
-```java:examples/attck-rag/HybridRetriever.java
-public List<ScoredNode> retrieve(String query, int topK) {
-    // 向量检索得分
-    List<ScoredNode> vecResults = vectorStore.similaritySearch(query, topK * 2);
-    // 全文检索得分
-    List<ScoredNode> ftsResults = fullTextSearch(query, topK * 2);
-    // RRF 融合：sum(1 / (60 + rank))
+```java:examples/attck-rag/java/infrastructure/retrieval/VectorRetrievalService.java
+@Override
+public List<AttckChunk> retrieve(String query, QueryType queryType, int topK) {
+    // 超出检索（over-retrieve）提供更多候选给 RRF 融合
+    int overRetrieve = topK * DEFAULT_OVER_RETRIEVE;  // margin = 3x
+    // 向量检索（Spring AI SearchRequest.Builder）
+    SearchRequest searchRequest = SearchRequest.builder()
+            .query(query)
+            .topK(overRetrieve)
+            .similarityThreshold(0.3)
+            .build();
+    List<AttckChunk> vecResults = vectorSearch(searchRequest);
+    // 全文检索（Repository 层）
+    List<AttckChunk> ftsResults = chunkRepository.fullTextSearch(query, overRetrieve);
+    // RRF 融合：sum(1 / (60 + rank))，rank 从 1 开始
+    return fuse(vecResults, ftsResults, topK, queryType.getDisclosureDepth());
+}
+
+private List<AttckChunk> fuse(List<AttckChunk> vecResults,
+        List<AttckChunk> ftsResults, int topK, int depth) {
     Map<String, Double> rrfScores = new HashMap<>();
+    int K = 60;
     for (int i = 0; i < vecResults.size(); i++)
-        rrfScores.merge(vecResults.get(i).id(), 1.0 / (60 + i), Double::sum);
+        rrfScores.merge(vecResults.get(i).getId(), 1.0 / (K + i + 1), Double::sum);
     for (int i = 0; i < ftsResults.size(); i++)
-        rrfScores.merge(ftsResults.get(i).id(), 1.0 / (60 + i), Double::sum);
+        rrfScores.merge(ftsResults.get(i).getId(), 1.0 / (K + i + 1), Double::sum);
     
     return rrfScores.entrySet().stream()
         .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
         .limit(topK)
-        .map(e -> /* 回填节点内容 */)
+        .map(entry -> /* 按 ID 回填 AttckChunk */)
+        .filter(chunk -> passesDisclosureGate(chunk, depth))
         .toList();
 }
 ```
@@ -371,8 +390,8 @@ public List<ScoredNode> retrieve(String query, int topK) {
 ```mermaid
 graph LR
     Q[用户查询] --> QC{QueryClassifier}
-    QC -->|"正则匹配 T\\d{4}"| EX[exact]
-    QC -->|含'是什么/定义'| FA[factual]
+    QC -->|"正则匹配 T\\d{4}\\.?\\d{0,3}\|TA\\d{4}"| EX[exact]
+    QC -->|含'是什么/定义/包括哪些'| FA[factual]
     QC -->|默认| AN[analysis]
     
     EX -->|qwen2.5:3b ~2GB| R1[快速精确响应]
@@ -405,7 +424,7 @@ gantt
     
     section Phase 2 - 混合检索
     添加 pgvector FTS5 全文索引       :p2a, after p1d, 2d
-    HybridRetriever + RRF 融合        :p2b, after p2a, 2d
+    VectorRetrievalService + RRF 融合  :p2b, after p2a, 2d
     QueryClassifier + Model Cascade   :p2c, after p2b, 1d
     Progressive Disclosure            :p2d, after p2c, 2d
     
@@ -447,6 +466,16 @@ gantt
 >
 > 每条路径都有价值：Python 验证了设计方向，评审暴露了实现缺陷，鸿沟分析揭示了架构层面的不匹配。没有浪费的步骤——只有认知的递进。
 
+## 常见反模式
+
+**反模式一：把 FAISS 当 RAG 全家桶用。** 很多团队看到 FAISS 在向量检索上的高性能，就直接拿它搭建整套 RAG 管线。但 FAISS 本质上只是一个向量索引库，不提供元数据过滤、全文检索、文档切片管理或持久化能力。你需要自己实现 FTS5/关键词检索、metadata 过滤逻辑、索引文件的序列化和反序列化，以及 embedding 模型的调用封装。这些"周边工程"的工作量往往远超 FAISS 本身。更关键的是，FAISS 不支持混合检索（向量 + 关键词），而像 ATT&CK 知识库这类结构化数据，精确 TID 查询（如"T1059"）必须走关键词匹配才能保证准确率，纯向量检索会把"T1059"和"T1059.001"混在一起。正确做法是选择 sqlite-vec + FTS5 或 pgvector + GIN 索引这类原生支持混合检索的方案，从一开始就避免"补丁叠补丁"的架构腐化。
+
+**反模式二：Python 原型直接上生产。** Python + LlamaIndex 的组合确实能在 200 行内跑通完整 RAG 管线，这让很多团队产生"已经可以用了"的错觉。但原型和生产之间存在巨大的工程鸿沟：没有安全层（PromptSanitizer / OutputValidator）、没有目标级数据隔离、没有 Generator-Evaluator 反馈闭环、没有团队共享的部署方案。本案例的鸿沟分析给出 Python 方案 4/10 分，核心扣分项就是安全和架构层面的缺失。正确路径是用 Python 验证设计方向（分块策略、检索融合算法、模型降级逻辑），然后将验证过的设计移植到生产技术栈中。原型的价值在于"低成本试错"，而非"低成本上线"。
+
+**反模式三：简单按 `##` 标题切分文档。** 很多 RAG 实现用最直觉的方式切分 Markdown：遇到 `##` 就切一刀。这对通用文档或许够用，但对结构化知识库是灾难。ATT&CK 的 mdBook 目录本身包含三层语义信息（战术级 → 技术级 → 子技术级），简单按标题切分会把一个技术文档拆成多个无关联的碎片，丢失"T1059 属于TA0002 执行战术"这样的层级关系。检索时用户问"侦察阶段有哪些技术"，碎片化的 chunk 无法聚合回答。本案例的 MdBookReader 按目录导航结构（`{NN}-{TacticName}/` → `T{NNNN}-{Name}.md` → `T{NNNN}/` 子目录）做语义分块，每个 chunk 自带 `level`、`ta_id`、`t_id` 等元数据，检索时可以按层级聚合，这才是结构化知识库的正确分块方式。
+
+**反模式四：所有查询用同一个大模型。** "统一用 7B 模型处理所有查询"看似简单，实则浪费资源且拖慢响应。用户问"T1059 是什么"只需要精确匹配单篇文档，3B 模型 2 秒就能给出准确答案；而"哪些技术能检测 DLL 注入"需要跨战术关联分析，才值得调用 7B 模型。本案例的 QueryClassifier 将查询分为 exact/factual/analysis 三类，分别路由到 3B 和 7B，既控制了 16GB 内存下的资源占用，又保证了复杂查询的推理质量。不做查询分类的直接后果是：简单查询等太久（7B 推理慢），复杂查询答不准（3B 推理弱），两边都不满意。
+
 ## 7. 适用场景与限制
 
 **适合**：
@@ -464,6 +493,14 @@ gantt
 - mdBook 结构变动时需要同步更新解析器的 nav 遍历逻辑
 - pgvector 在百万级向量以上需考虑索引维护成本
 - CPU 推理 7B 模型在长上下文时降至 3-5 tok/s
+
+## 常见失败与陷阱
+
+**陷阱一：QueryClassifier 分类错误导致模型降级链失效。** QueryClassifier 用正则和关键词把查询分为 exact/factual/analysis 三类，分别路由到 3B 和 7B 模型。但正则规则可能把"DLL 侧加载怎么检测"误判为 exact（因为包含"T"开头的子串），路由到 3B 模型，结果 3B 推理能力不够，给出模糊甚至错误的回答。反过来，"T1059"这种纯 TID 查询可能被误判为 analysis，路由到 7B，白白浪费推理时间和内存。本案例的解决方法是用多层正则：先匹配严格的 TID 格式（`^T\d{4}(\.\d{3})?$`），再匹配关键词（"是什么"、"定义"、"有哪些"），最后用默认分类兜底。即使如此，分类准确率也不是 100%。生产环境中建议加入置信度阈值：低置信度的分类直接路由到 7B 作为安全网。
+
+**陷阱二：RRF 融合在精确查询场景下反而降低准确率。** RRF（Reciprocal Rank Fusion）对向量检索和全文检索的排名做加权融合，"不需要手动调权"是它的卖点。但对于"T1059"这种精确 TID 查询，全文检索（FTS5）的排名几乎完美——直接命中文档标题，而向量检索可能返回语义相似但 TID 不同的文档（比如 T1059.001、T1059.002）。RRF 融合后，向量检索的"噪声"结果被提升到前列，干扰了精确匹配。本案例的解决方案是先用 QueryClassifier 判断查询类型：exact 查询直接走 FTS5，跳过向量检索和 RRF 融合；只有 factual 和 analysis 查询才启用混合检索。如果你的系统没有这层分类，纯 RRF 在精确查询场景下可能反而不如纯 FTS5。
+
+**陷阱三：embedding 模型更新后索引不一致。** bge-small-zh-v1.5 生成的 embedding 是 768 维向量，索引表 `attck_chunks` 的 `embedding` 列也定义为 `vector(768)`。如果你升级了 embedding 模型（比如换成 bge-base-zh-v1.5，维度可能不同），旧的向量和新的向量无法在同一列中混合查询。必须重建整个索引——删除旧表、用新模型重新生成所有 embedding、重新插入数据。这个过程在 274 篇文档（3000-5000 chunks）的规模下大约需要 10-15 分钟，但在更大规模下可能需要数小时。建议在 schema 中记录 embedding 模型的版本和维度，每次重建时校验一致性。
 
 ## 关联章节
 

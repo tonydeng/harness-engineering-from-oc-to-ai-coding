@@ -587,117 +587,7 @@ echo "[DEBUG] Hook fired for $CLAUDE_TOOL_NAME" >> /tmp/hook-debug.log
 
 使用社区工具 `claude-code-hook-tester` 在 CI 中自动测试所有 Hooks：向每个 Hook 发送模拟 JSON 载荷，验证退出码和 JSON 输出合法性。Subagent 和 Plugin 配置可通过 `claude plugin validate ./my-plugin --strict` 验证结构正确性。
 
-## 相关章节
 
-- → [Claude Code 内置能力](./capabilities.md) — 命令、工具集、配置方式的完整参考
-- → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法
-- → [Claude Code 生态参考](./ecosystem.md) — 社区项目、最佳实践和集成工作流
-- → [OpenCode Plugin 系统参考](../../appendix-b/opencode/plugins.md) — OpenCode 插件系统对比参考
-- → [MCP 服务器](../../06-advanced/mcp-servers.md) — MCP 协议在 OpenCode 中的配置和实践
-
----
-
-## 读者视角
-
-### 适用读者角色
-- 入门开发者 — 需要快速上手 Claude Code 的扩展机制
-- 智能体开发工程师 — 需要设计、调试、进化 Claude Code 中的自定义 Agent 和 Subagent
-- 效率开发者 — 已有 AI 工具经验，想通过 Claude Code 提升 2x+ 效率
-- 技术负责人 — 需要评估 Claude Code 的技术可行性和团队级 **Harness Engineering（驾驭工程）** 体系
-- Skill作者 — 需要开发自定义 Skill 和 MCP 桥接，实现团队最佳实践复用
-
-### 典型使用场景
-- 需要配置项目级 CLAUDE.md 文件
-- 需要创建自定义 Skill 和 Subagent
-- 需要连接外部 MCP 服务器
-- 需要设置生命周期事件 Hook
-- 需要打包和分发插件
-
-### 使用示例
-```bash
-# 初始化项目，生成 CLAUDE.md
-claude /init
-
-# 编辑 CLAUDE.md 文件
-claude /memory
-
-# 创建自定义 Skill
-mkdir -p .claude/skills/my-skill
-cat > .claude/skills/my-skill/SKILL.md << 'EOF'
----
-name: my-skill
-description: 这个 Skill 做什么以及何时使用
-allowed-tools: Read Grep Bash
-disallowed-tools: Write Edit
-context: fork
-agent: Explore
----
-
-# 指令内容
-这里是 Skill 的核心指令...
-EOF
-
-# 添加 MCP 服务器
-claude mcp add --transport http notion https://mcp.notion.com/mcp
-
-# 配置 Hook
-claude /hooks
-
-# 打包插件
-claude plugin validate ./my-plugin --strict
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **第1步：项目初始化**
-   ```bash
-   # 初始化项目，生成 CLAUDE.md
-   claude /init
-   ```
-
-2. **第2步：CLAUDE.md 配置**
-   ```markdown
-   # .claude/CLAUDE.md
-   # 项目简介和技术栈说明
-   # 代码风格和命名规范
-   # 测试和构建命令
-   # 常用路径和模块说明
-   # 不能做的事（约束条件）
-   ```
-
-3. **第3步：Skill 配置**
-   ```yaml
-   # .claude/skills/my-skill/SKILL.md
-   ---
-   name: my-skill
-   description: 这个 Skill 做什么以及何时使用
-   allowed-tools: Read Grep Bash
-   disallowed-tools: Write Edit
-   context: fork
-   agent: Explore
-   ---
-   
-   # 指令内容
-   这里是 Skill 的核心指令...
-   ```
-
-4. **第4步：MCP 服务器配置**
-   ```json
-   # .claude/settings.json
-   {
-     "mcpServers": {
-       "github": {
-         "command": "npx",
-         "args": ["-y", "@modelcontextprotocol/server-github"],
-         "env": {
-           "GITHUB_TOKEN": "ghp_..."
-         }
-       }
-     }
-   }
-   ```
 
 ## 常见反模式
 
@@ -717,7 +607,7 @@ Claude Code 六层扩展体系虽然灵活，但使用不当会引入额外复�
 
 **限制说明**：Claude Code 的扩展体系缺乏统一的调试和可视化工具。当六层扩展同时生效时，排查某条规则来自哪个层次需要逐层检查。此外，Hook 的执行性能不如 OMO 的进程内 Plugin——每次 Shell Hook 调用都会启动子进程，高频事件（如每次工具调用）的场景下性能影响明显。
 
-## 常见失败与陷阱
+## 常见错误与陷阱
 
 **CLAUDE.md 位置错误**：把单个文件规则放在根 CLAUDE.md 中。Claude Code 支持目录级 CLAUDE.md，用于覆盖特定子目录的行为。常见错误是在根 CLAUDE.md 中用条件语句区分不同模块，这比目录级 CLAUDE.md 更难维护且更容易出错。
 
@@ -727,14 +617,10 @@ Claude Code 六层扩展体系虽然灵活，但使用不当会引入额外复�
 
 **忽略扩展兼容性**：同时使用 OMO Plugin 和 Claude Code Hook 时，没有检查两者的交互。例如 OMO 的 `PostAgentResponse` Hook 和 Claude Code 的 `PostToolUse` Shell Hook 可能修改同一个数据，导致覆盖。
 
-## 适用场景与限制
+## 关联章节
 
-**适用场景**：Claude Code 的六层扩展体系最适合**渐进式深度定制**。小团队从 CLAUDE.md 和 Skills 开始，随项目复杂度增长逐步引入 MCP 服务器和 Subagent，最后再考虑 Hook 和 Plugin。这种渐进式路径的学习曲线平缓，每个层次的引入都有明确的价值信号。
-
-**不适用场景**：如果项目需要开箱即用的完整扩展方案（例如内置的自动代码审查流水线），Claude Code 的六层体系需要从零搭建，不如 OMO 的 Plugin + Skill 体系来得直接。此外，需要跨团队标准化扩展配置的场景下，Claude Code 缺乏集中分发机制。
-
-**限制说明**：Claude Code 的扩展体系缺乏统一的调试和可视化工具。当六层扩展同时生效时，排查某条规则来自哪个层次需要逐层检查。此外，Hook 的执行性能不如 OMO 的进程内 Plugin——每次 Shell Hook 调用都会启动子进程，高频事件（如每次工具调用）的场景下性能影响明显。
-
-### 与前/后文章的衔接
-- ← [Claude Code 内置能力](./capabilities.md) — 命令、工具集、配置方式的完整参考
+- → [Claude Code 内置能力](./capabilities.md) — 命令、工具集、配置方式的完整参考
 - → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法
+- → [Claude Code 生态参考](./ecosystem.md) — 社区项目、最佳实践和集成工作流
+- → [OpenCode Plugin 系统参考](../../appendix-b/opencode/plugins.md) — OpenCode 插件系统对比参考
+- → [MCP 服务器](../../06-advanced/mcp-servers.md) — MCP 协议在 OpenCode 中的配置和实践

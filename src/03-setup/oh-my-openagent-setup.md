@@ -764,6 +764,45 @@ oh-my-openagent 是解锁 OpenCode 高级功能的关键扩展。适合需要多
 
 OMO 依赖 OpenCode 版本，部分新功能（如 Team Mode）需要 OMO v4.0+ 和 OpenCode v1.14+。安装前请检查版本兼容性。OMO 的运行时文件占用约 50MB 磁盘空间，运行时会缓存模型能力数据，首次启动较慢属于正常现象。
 
+### oh-my-opencode-slim：轻量替代方案
+
+如果你觉得 oh-my-openagent 的架构较重（11 Agent、60+ Hook 点），或者只是想快速体验 Agent 编排而不想投入完整配置时间，[oh-my-opencode-slim](https://github.com/alvinunreal/oh-my-opencode-slim)（6.5K⭐）是一个值得关注的轻量替代方案。
+
+#### 设计理念对比
+
+slim 采用 **Hub-and-Spoke V2** 架构（7 个 Agent 围绕中心协调器），与 OMO 的 **三层架构**（规划→编排→执行，11 个 Agent）形成鲜明对比：
+
+| 维度 | oh-my-openagent | oh-my-opencode-slim |
+|------|----------------|-------------------|
+| **架构模式** | 三层架构（规划→编排→执行） | Hub-and-Spoke V2（中心辐射） |
+| **Agent 数量** | 11 个 | 7 个（含中心协调） |
+| **配置方式** | JSON 深度配置，需要理解 Category 系统 | 预设驱动（OpenAI / OpenCode Go），开箱即用 |
+| **学习曲线** | 中等偏高，需要阅读 OMO 文档 | 低，基本配置 5 分钟完成 |
+| **资源占用** | ~50MB 运行时 + 首次启动缓存 | 更轻量，无额外运行时文件 |
+| **预算控制** | 手动配置 Token 预算 | 内置 $30 Preset，开箱即控制成本 |
+| **核心特性** | 60+ Hook，Team Mode，3-tier MCP，派生模式 | Background Agents，Companion，Deepwork，Reflect，Worktrees |
+| **多模型支持** | Category 路由 + 模型降级链 | Council 多模型共识机制 |
+| **Skill 机制** | 标准 Skill 系统 | LazySkills（按需加载 Skill） |
+| **ACP 集成** | 需额外配置 | 内置 ACP Agent |
+| **目标用户** | 需要完整工作流编排的团队 | 个人开发者、小团队、预算敏感用户 |
+| **社区规模** | 64.8K⭐ | 6.5K⭐ |
+
+#### 如何选择
+
+**选择 oh-my-openagent 如果：**
+- 你的团队需要完整的 Agent 工作流编排（Ultrawork、Prometheus、Team Mode 等）
+- 你依赖 60+ Hook 点的 Plugin 扩展能力
+- 你需要派生模式（子 Agent 动态生成）
+- 你管理多个项目，需要灵活的 Category 路由和模型降级链
+
+**选择 oh-my-opencode-slim 如果：**
+- 你是个人开发者或小团队，想要快速上手 Agent 编排
+- 你的预算有限，需要内置的成本控制（$30 Preset）
+- 你只需要核心的 Hub-and-Spoke 协作模式，不需要完整工作流
+- 你想要 Background Agents（后台 Agent 持续运行）和 Companion（伴生模式）等轻量特性
+
+slim 和 OMO 并非互斥选择——它们可以在同一台机器上共存，根据不同项目的需求切换使用。对于简单项目用 slim 快速启动，复杂项目用 OMO 全量编排，是很多开发者的实际选择。
+
 ## 关联章节
 
 - ← [OpenCode 配置深度解析](opencode-config.md) — 需要在 opencode.json 中配置 OMO 插件

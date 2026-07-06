@@ -115,6 +115,24 @@ npx opencode -m "run tests and fix failures" --permission-mode acceptEdits
 | **ocx** | 扩展管理器，支持便携式隔离 Profile，可在不同项目中复用 Agent 配置 |
 | **opencode-browser** | Browser MCP 插件，支持浏览器自动化，适合 E2E 循环 |
 
+### 并行 Agent 运行器
+
+Agent 工作流自动化从单一进程扩展到多进程并行执行后，社区涌现了一批利用 **git worktree** 实现任务隔离的并行 Agent 运行器：
+
+| 项目 | ⭐ | 语言 | 核心机制 | 亮点 |
+|-----|------|------|---------|------|
+| **vibe-kanban**（BloopAI） | 24.8K | TypeScript | git worktree 隔离，看板 UI 管理多 Agent 进度 | 最早推广 worktree 隔离模式，已进入 sunsetting 维护阶段 |
+| **Claude Squad**（smtg-ai） | ~8K | Go | TUI 界面，任务拆分到多个 Agent 并行执行 | 纯 Go 单二进制，无 Node.js 依赖，git worktree 隔离 |
+| **Batty**（battsh） | — | Rust | tmux 会话管理，test gate 验证门禁 | Rust 静态编译，测试门禁确保输出质量 |
+| **Shard**（nihalgunu） | — | Python | DAG 任务图编排，self-healing 自愈重试 | 有向无环图依赖管理，失败自动重试 |
+| **Agent Pipeline**（FRE-Studios） | — | TypeScript | 文件驱动流水线，YAML 配置 Pipeline | 声明式 Pipeline，适合 CI/CD 集成 |
+
+**关键趋势：**
+- **git worktree** 已成为 Agent 并行执行的标准隔离机制，避免多个 Agent 进程之间的文件冲突
+- 从单一 Agent 到 **Agent 团队**（Squad/Fleet）的范式转换是共同方向
+- OpenCode 的 Plugin 路线（OMI/slim）与外部运行器路线形成互补，Plugin 方案集成度更高，外部运行器方案独立性强
+- **测试门禁 + 自愈重试**成为新竞争点，确保并行执行结果的质量
+
 ### 会话与持久化
 
 | 资源 | 说明 |
@@ -183,7 +201,8 @@ OpenCode 的 Plugin 系统允许通过 JavaScript/TypeScript 模块扩展 Agent 
 
 | 项目 | 说明 |
 |------|------|
-| **oh-my-openagent** | 全能插件：后台 Agent、LSP/AST/MCP 工具预置 |
+| **oh-my-openagent** | 全能插件：11 Agent 三层架构（规划→编排→执行），60+ Hook，Team Mode，3-tier MCP |
+| **oh-my-opencode-slim** | 轻量插件：7 Agent Hub-and-Spoke V2 架构，预设驱动配置（OpenAI/OpenCode Go），Council 多模型共识，$30 Preset |
 | **opencode-browser** | Browser MCP 插件 |
 | **opencode-mcp** | OpenCode 命令 MCP 封装 |
 | **opencode.nvim** | Neovim 编辑器集成 |
@@ -228,7 +247,8 @@ npx buyskills install <skill-name>                 # 通过 BuySkills CLI
 | 项目 | ⭐ | 工程化分类 | 说明 |
 |-----|-----|-----------|------|
 | **awesome-opencode** | 7.8K | 生态聚合 | 90+ 收录项目 |
-| **oh-my-openagent** | 高 | 编排 + 安全 | Plugin 扩展 + LSP/AST 工具预置 |
+| **oh-my-openagent** | 64.8K | 编排 + 安全 | 11 Agent 三层架构，全能 Plugin 扩展 |
+| **oh-my-opencode-slim** | 6.5K | 编排 + 轻量 | 7 Agent Hub-and-Spoke V2，预算友好 $30 Preset |
 | **ocx** | — | 配置隔离 | Profile 管理，支持环境隔离 |
 | **opencode-manager** | — | 会话管理 | 多实例并行运行 |
 | **OpenCode-Everything-You-Need-to-Know** | 270 | 教程 | 安装到自定义 Agent、Skill、Plugin、MCP |
@@ -281,96 +301,69 @@ npx buyskills install <skill-name>                 # 通过 BuySkills CLI
 - **Provider 配置**：Pi Agent 通过 `~/.pi/config.yaml` 配置 Provider；OpenCode 通过 `opencode.json` 管理。迁移时需将 Provider 定义从 YAML 转为 JSON 格式
 - **命令体系**：Pi Agent 的 `/model`、`/system` 等命令在 OpenCode 中有对应实现（`/models`、`/prompt`），路径不同但功能类似
 
-## 相关章节
+
+
+## 常见反模式
+
+### 盲目安装大量 MCP 服务器
+
+OpenCode 支持同时启用多个 MCP 服务器，但每增加一个 MCP 服务器就会增加 Agent 的上下文占用。有些开发者看到社区推荐就全部安装，同时启用 GitHub MCP、PostgreSQL MCP、Puppeteer MCP、Brave Search MCP 等十几个服务器。结果是 Agent 的上下文窗口被工具描述填满，留给实际任务的 Token 空间大幅缩减，响应质量下降。正确做法是按当前任务按需启用，不用的 MCP 服务器注释掉或设为 `enabled: false`。
+
+### 直接复制社区配置模板而不适配
+
+awesome-opencode 和 skills.sh 上有大量社区配置模板，但这些模板是为特定项目和技术栈设计的。直接复制到自己的项目中，可能引入不相关的 Skill、过时的版本约束、或不适合团队工作流的 Agent 配置。例如，一个 React 项目的配置模板中包含 Vue 相关的 Skill 和规则，复制后 Agent 会产生与项目技术栈矛盾的建议。应该把社区模板当作参考框架，根据项目实际情况增删配置。
+
+### 在 Skill 安装时不验证来源和兼容性
+
+Skill 生态中的安装量数据可能具有误导性——高安装量的 Skill 不一定适合你的场景。有些 Skill 是为特定版本的 OpenCode 编写的，在新版本中可能因为 API 变更而失效。有些 Skill 的功能与你已安装的其他 Skill 重叠，同时启用会导致 Agent 行为混乱。安装新 Skill 前应检查：版本兼容性、与其他 Skill 的冲突、是否需要额外的 MCP 服务器依赖。
+
+### 迁移时只改配置不改工作流
+
+从 Claude Code 或 Pi Agent 迁移到 OpenCode 时，很多人只把配置文件格式转换过来（CLAUDE.md → AGENTS.md、Extension → Skill），但没有重新设计工作流。不同工具的工作流模式差异很大——Claude Code 的 Subagent 是 Markdown 驱动的轻量级分工，OpenCode 的 Category 系统是 OMO 框架内的重量级编排。简单地把 Claude Code 的工作流搬到 OpenCode 中，可能无法发挥 OpenCode 的 Agent 编排、Hook 链和质量门禁等核心优势。
+
+---
+
+## 适用场景与限制
+
+### 生态项目的成熟度差异大
+
+OpenCode 生态中的项目来自不同开发者和团队，成熟度差异显著。核心仓库（opencode、oh-my-openagent）有完整的文档和测试，而社区项目的质量参差不齐。一些高星项目可能已经停止维护，一些新项目可能缺少关键的安全审计。在生产环境中使用社区项目前，应评估：最近一次提交时间、Issue 响应速度、是否有安全扫描结果、是否在真实项目中被验证过。
+
+### MCP 服务器的网络依赖
+
+MCP 服务器分为本地（stdio）和远程（HTTP/WebSocket）两种模式。本地模式需要在运行 OpenCode 的机器上安装并启动 MCP Server 进程，远程模式依赖网络连接。在离线环境或网络受限的企业内网中，远程 MCP 服务器不可用。本地 MCP 服务器也需要 Node.js 运行时和对应的 npm 包，在某些受限环境中可能无法安装。建议在 AGENTS.md 中标注项目依赖的 MCP 服务器和网络要求。
+
+### Skill 的版本锁定风险
+
+通过 `skills add` 安装的 Skill 默认使用最新版本（`@latest`），这意味着 Skill 更新可能引入行为变更。在团队协作中，不同成员安装 Skill 的时间点不同，可能导致使用不同版本的 Skill，产生不一致的 Agent 行为。建议在项目配置中锁定 Skill 版本（如 `@owner/repo@1.2.3`），并在 CI 中验证 Skill 版本的一致性。
+
+### 迁移后遗留的工具习惯
+
+从其他工具迁移到 OpenCode 后，用户可能延续旧工具的习惯用法。例如，Claude Code 用户习惯在 CLAUDE.md 中写大量的行内指令，迁移后把所有指令堆进 AGENTS.md 而不利用 Skill 系统分层管理。Pi Agent 用户可能继续用 YAML 配置格式管理 Provider，而不是使用 OpenCode 的 JSON 格式。这些习惯虽然不会导致功能错误，但无法发挥 OpenCode 生态的最佳实践，建议迁移后花时间学习 OpenCode 的推荐工作流。
+
+---
+
+## 常见失败与陷阱
+
+### AGENTS.md 过度膨胀导致 Agent 行为退化
+
+`/init` 生成的 AGENTS.md 如果不加控制地追加内容，最终会膨胀到数千行。过长的 AGENTS.md 会占用大量上下文窗口空间，Agent 在执行具体任务时可用的有效上下文减少，输出质量下降。社区中已有项目发现，当 AGENTS.md 超过 500 行后，Agent 开始忽略其中的规则（因为 System Prompt 过长导致注意力分散）。建议 AGENTS.md 控制在 200-300 行以内，详细的领域知识用 Skill 分层管理。
+
+### Skill 安装后 Agent 行为冲突
+
+同时安装多个功能重叠的 Skill（如同时安装了 `code-reviewer` 和 `grill-me` 两个代码审查 Skill），Agent 在执行代码审查时可能收到矛盾的指令。一个 Skill 要求"关注安全漏洞"，另一个要求"关注代码风格"，Agent 需要在两个冲突的指令间做选择，结果可能是两个方面都做得不深入。建议每个功能域只保留一个 Skill，通过 Skill 的描述确认其覆盖范围后安装。
+
+### 迁移后配置残留导致功能异常
+
+从 Claude Code 迁移到 OpenCode 时，如果旧的配置文件（如 `.claude/` 目录）没有清理干净，OpenCode 可能读取到残留的配置。例如，CLAUDE.md 中的某些指令在 AGENTS.md 中没有对应翻译，Agent 执行时会产生预期外的行为。迁移完成后应彻底删除旧工具的配置目录，并在新环境中运行完整的功能验证。
+
+### MCP 服务器连接失败拖慢 Agent 响应
+
+如果配置的 MCP 服务器启动失败或网络不可达，Agent 在每次工具调用时都会尝试连接并等待超时，导致响应延迟从毫秒级膨胀到秒级。症状是 Agent 行为正常但速度明显变慢，用户以为是模型响应慢，实际上是 MCP 连接超时在拖后腿。建议在启动 OpenCode 时检查所有 MCP 服务器的连接状态（`/plugin list` 或日志），确保每个启用的 MCP 服务器都能正常响应。
+
+## 关联章节
 
 - → [OpenCode 内置能力](./capabilities.md) — 命令、工具、自定义扩展的完整参考
 - → [Plugin 系统参考](./plugins.md) — Plugin API、Hook 点、安全实践
 - → [MCP 服务器](../../06-advanced/mcp-servers.md) — MCP 协议在 OpenCode 中的配置和实践
 - → [Skill 开发](../../05-skills/) — 创建和发布自定义 Skill
-- → [Pi Agent 迁移指南](../../appendix-d/pi/ecosystem.md#迁移指南) — 从 OpenCode/Claude Code 迁移到 Pi Agent
-
----
-
-## 读者视角
-
-### 适用读者角色
-- 入门开发者 — 适合快速上手 OpenCode 的基础能力，了解核心概念和常用命令
-- 智能体开发工程师 — 需要设计、调试、进化 AI 编码智能体，建立系统化的 Agent 工程体系
-- 效率开发者 — 已用 AI 工具，想掌握 Agent 编排和工作流模式，提升日常开发效率 2x+
-- 技术负责人 — 团队技术决策者，关注标准化，建立团队级 Harness Engineering 体系
-- Skill 作者 — 有 AI 使用经验，想开发高质量、可复用的 Skill
-- 工程经理 — 评估团队工具选型，判断 OpenCode 的投资回报率
-- 需求分析师/产品经理 — 验证需求覆盖完整性，评估内容价值主张
-- 系统架构师/技术顾问 — 评估 OpenCode 的技术可行性、架构集成与安全合规
-- 后端开发者/API 工程师 — 将 AI Agent 嵌入后端开发工作流，掌握 MCP 服务端集成
-- 前端开发者/UI 工程师 — 将 Agent 编排应用到前端场景，类比理解 Skill 系统
-- 文档 UX 专家 — 确保文档可读性、Mermaid 规范、移动端/无障碍体验
-- 技术审校/QA 编辑 — 建立质量门禁，验证代码示例可运行性、术语一致性
-- 安全工程师/架构师 — 建立 OpenCode 安全基线，评估企业级合规
-- 安全研究人员/红队成员 — 评估 AI Agent 攻击面，利用 Agent 自动化安全测试
-
-### 典型使用场景
-- 快速上手 OpenCode，完成第一个成功的尝试
-- 设计和调试 AI 智能体，建立系统化的 Agent 工程体系
-- 掌握 Agent 编排和工作流模式，提升日常开发效率
-- 建立团队级 Harness Engineering 体系，进行技术决策
-- 开发高质量、可复用的 Skill，封装领域知识
-- 评估 OpenCode 的投资回报率，进行工具选型决策
-- 验证需求覆盖完整性，评估内容价值主张
-- 评估 OpenCode 的技术可行性，进行架构集成与安全合规
-- 将 AI Agent 嵌入后端开发工作流，实现 MCP 服务端集成
-- 将 Agent 编排应用到前端场景，类比理解 Skill 系统
-- 确保文档可读性、Mermaid 规范、移动端/无障碍体验
-- 建立质量门禁，验证代码示例可运行性、术语一致性
-- 建立 OpenCode 安全基线，评估企业级合规
-- 评估 AI Agent 攻击面，利用 Agent 自动化安全测试
-
-### 使用示例
-```bash
-# 快速上手 OpenCode
-opencode serve
-
-# 创建项目知识库
-opencode /init
-
-# 使用自定义 Skill
-opencode "分析代码质量"
-
-# 执行自动化安全审计
-opencode /ralph-loop
-
-# 并行执行多个任务
-opencode /hyperplan
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **第1步：初始化项目**
-   ```bash
-   opencode /init
-   ```
-
-2. **第2步：配置 Provider**
-   ```json
-   {
-     "providers": {
-       "anthropic": {
-         "apiKey": "sk-ant-...",
-         "defaultModel": "claude-3-5-sonnet-20241022"
-       }
-     }
-   }
-   ```
-
-3. **第3步：加载 Skill**
-   ```bash
-   opencode skills add myorg/my-skill
-   ```
-
-### 与前/后文章的衔接
-- ← [OpenCode 内置能力](./capabilities.md) — 了解 OpenCode 的核心功能和能力
-- → [OpenCode 内置命令参考](./commands.md) — 详细了解每个命令的用法和参数
-
-> 数据来源：官方文档、awesome-opencode 注册表、skills.sh 排行榜、BuySkills 市场。数据截止 2026 年 6 月。

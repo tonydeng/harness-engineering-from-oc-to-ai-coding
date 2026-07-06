@@ -954,96 +954,6 @@ OMO 使用工厂模式创建 Agent，统一了 11 个 Agent 的创建逻辑—�
 
 ---
 
-## 相关章节
-
-- ← [OpenCode 内置能力](./capabilities.md) — Agent 章节的全景概览
-- ← [oh-my-openagent 集成](../../03-setup/oh-my-openagent-setup.md) — 安装和基础配置
-- → [OpenCode Plugin 系统参考](./plugins.md) — Hook 系统和 Plugin 开发
-- ← [多 Agent 协作](../../04-workflows/multi-agent-collab.md) — 后台任务机制和 Agent 编排实践
-- ← [Agent 编排](../../02-core-concepts/agent-orchestration.md) — Agent 设计哲学和类型体系
-- ← [Skill 开发](../../05-skills/) — Custom Agent 与 Skill 的组合使用
-- ← [生态参考](./ecosystem.md) — OMO 开源项目地址和社区资源
-
----
-
-## 读者视角
-
-### 适用读者角色
-- 入门开发者 — 适合快速上手 OpenCode 的基础能力，了解核心概念和常用命令
-- 智能体开发工程师 — 需要设计、调试、进化 AI 编码智能体，建立系统化的 Agent 工程体系
-- 效率开发者 — 已用 AI 工具，想掌握 Agent 编排和工作流模式，提升日常开发效率 2x+
-- 技术负责人 — 团队技术决策者，关注标准化，建立团队级 **Harness Engineering（驾驭工程）** 体系
-- Skill 作者 — 有 AI 使用经验，想开发高质量、可复用的 Skill
-- 工程经理 — 评估团队工具选型，判断 OpenCode 的投资回报率
-- 需求分析师/产品经理 — 验证需求覆盖完整性，评估内容价值主张
-- 系统架构师/技术顾问 — 评估 OpenCode 的技术可行性、架构集成与安全合规
-- 后端开发者/API 工程师 — 将 AI Agent 嵌入后端开发工作流，掌握 MCP 服务端集成
-- 前端开发者/UI 工程师 — 将 Agent 编排应用到前端场景，类比理解 Skill 系统
-- 文档 UX 专家 — 确保文档可读性、Mermaid 规范、移动端/无障碍体验
-- 技术审校/QA 编辑 — 建立质量门禁，验证代码示例可运行性、术语一致性
-- 安全工程师/架构师 — 建立 OpenCode 安全基线，评估企业级合规
-- 安全研究人员/红队成员 — 评估 AI Agent 攻击面，利用 Agent 自动化安全测试
-
-### 典型使用场景
-- 快速上手 OpenCode，完成第一个成功的尝试
-- 设计和调试 AI 智能体，建立系统化的 Agent 工程体系
-- 掌握 Agent 编排和工作流模式，提升日常开发效率
-- 建立团队级 Harness Engineering 体系，进行技术决策
-- 开发高质量、可复用的 Skill，封装领域知识
-- 评估 OpenCode 的投资回报率，进行工具选型决策
-- 验证需求覆盖完整性，评估内容价值主张
-- 评估 OpenCode 的技术可行性，进行架构集成与安全合规
-- 将 AI Agent 嵌入后端开发工作流，实现 MCP 服务端集成
-- 将 Agent 编排应用到前端场景，类比理解 Skill 系统
-- 确保文档可读性、Mermaid 规范、移动端/无障碍体验
-- 建立质量门禁，验证代码示例可运行性、术语一致性
-- 建立 OpenCode 安全基线，评估企业级合规
-- 评估 AI Agent 攻击面，利用 Agent 自动化安全测试
-
-### 使用示例
-```bash
-# 快速上手 OpenCode
-opencode serve
-
-# 创建项目知识库
-opencode /init
-
-# 使用自定义 Skill
-opencode "分析代码质量"
-
-# 执行自动化安全审计
-opencode /ralph-loop
-
-# 并行执行多个任务
-opencode /hyperplan
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **第1步：初始化项目**
-   ```bash
-   opencode /init
-   ```
-
-2. **第2步：配置 Provider**
-   ```json
-   {
-     "providers": {
-       "anthropic": {
-         "apiKey": "sk-ant-...",
-         "defaultModel": "claude-3-5-sonnet-20241022"
-       }
-     }
-   }
-   ```
-
-3. **第3步：加载 Skill**
-   ```bash
-   opencode skills add myorg/my-skill
-   ```
-
 ## 常见反模式
 
 设计 oh-my-openagent Agent 时，以下反模式会显著降低 Agent 的可靠性和可维护性：
@@ -1053,14 +963,6 @@ opencode /hyperplan
 **过度约束**：在约束系统中堆砌过多不可触发的规则。很多团队在 AGENTS.md 中写了 20+ 条约束，但其中一半与 Agent 实际执行的任务无关。约束应该是"护栏"而非"紧身衣"——标注哪些是硬约束（如"不得删除用户代码"）、哪些是软约束（如"优先使用函数式风格"），让 Agent 在软约束范围内有判断空间。
 
 **忽略模型差异**：为一个模型设计的 Agent prompt，不经调整直接用于另一个模型。Claude 擅长遵循长指令、GPT 擅长结构化输出、本地小模型需要更短的 prompt。OMO 支持多模型混排，但需要为每个模型适配 prompt 风格、约束数量和工具选择，而不是期望一套配置通吃。
-
-## 适用场景与限制
-
-**适用场景**：h-agent 的 Category 编排体系最适合多步骤、多角色协作的复杂开发任务，例如"架构设计 → 代码生成 → 代码审查 → 测试编写"的全链路自动化。当任务可以拆分为原子化子任务、每个子任务需要不同专业能力时，Category 编排体系的价值最明显。
-
-**不适用场景**：对于单步、确定性的简单操作（如格式化代码、修改单个配置项），直接使用主 Agent 比编排子 Agent 更高效。Category 编排的启动开销（上下文传递、结果汇聚）在小任务上得不偿失。
-
-**限制说明**：当前的编排模型是星型拓扑——主 Agent 分发任务并汇聚结果，缺乏子 Agent 之间的直接通信能力。如果子 Agent A 的输出需要实时反馈给子 Agent B（而非通过主 Agent 中继），现有的编排模式会引入延迟和额外 token 消耗。此外，`run_in_background` 任务目前不支持跨会话持久化和恢复，会话中断后无法重新连接后台任务。
 
 ## 常见失败与陷阱
 
@@ -1072,7 +974,15 @@ opencode /hyperplan
 
 **异步任务的错误期望**：将 `run_in_background=true` 的异步 Agent 当作同步 Agent 使用，在未收到完成通知时就轮询结果。正确的模式是启动后台任务 → 继续其他工作 → 等待系统通知 → 通过 `background_output` 收集结果。
 
-## 相关章节
+## 适用场景与限制
+
+**适用场景**：h-agent 的 Category 编排体系最适合多步骤、多角色协作的复杂开发任务，例如"架构设计 → 代码生成 → 代码审查 → 测试编写"的全链路自动化。当任务可以拆分为原子化子任务、每个子任务需要不同专业能力时，Category 编排体系的价值最明显。
+
+**不适用场景**：对于单步、确定性的简单操作（如格式化代码、修改单个配置项），直接使用主 Agent 比编排子 Agent 更高效。Category 编排的启动开销（上下文传递、结果汇聚）在小任务上得不偿失。
+
+**限制说明**：当前的编排模型是星型拓扑——主 Agent 分发任务并汇聚结果，缺乏子 Agent 之间的直接通信能力。如果子 Agent A 的输出需要实时反馈给子 Agent B（而非通过主 Agent 中继），现有的编排模式会引入延迟和额外 token 消耗。此外，`run_in_background` 任务目前不支持跨会话持久化和恢复，会话中断后无法重新连接后台任务。
+
+## 关联章节
 
 - ← [OpenCode 内置能力](./capabilities.md) — Agent 章节的全景概览
 - ← [oh-my-openagent 集成](../../03-setup/oh-my-openagent-setup.md) — 安装和基础配置

@@ -63,7 +63,125 @@
 
 ---
 
-## Plugin API Reference
+## 快速上手示例
+
+### Hello World Plugin
+
+最简单的 Plugin，只在 Session 开始和工具调用时打印日志：
+
+```typescript:plugins/hello-world/index.ts
+import { definePlugin } from "opencode";
+
+export default definePlugin({
+  name: "hello-world",
+  description: "一个简单的 Plugin 示例",
+  hooks: {
+    "session:start": async (session) => {
+      console.log(`Session 开始: ${session.id}`);
+    },
+    "tool:before": async (params) => {
+      console.log(`即将调用工具: ${params.tool}`);
+    },
+    "tool:after": async (params) => {
+      console.log(`工具调用完成: ${params.tool}, 耗时 ${params.duration}ms`);
+    }
+  }
+});
+```
+
+注册：
+
+```json:opencode.json
+{
+  "plugin": {
+    "hello-world": {
+      "path": "./plugins/hello-world/index.ts",
+      "enabled": true
+    }
+  }
+}
+```
+
+### 自定义 Tool Plugin
+
+添加一个天气查询 Tool，Agent 可以通过 `get_weather` 命令调用：
+
+```typescript:plugins/weather-tool/index.ts
+import { definePlugin } from "opencode";
+
+export default definePlugin({
+  name: "weather-tool",
+  description: "添加天气查询工具",
+  tools: [
+    {
+      name: "get_weather",
+      description: "查询指定城市的当前天气",
+      parameters: {
+        type: "object",
+        properties: {
+          city: { type: "string", description: "城市名称（中文）" },
+          units: {
+            type: "string",
+            enum: ["celsius", "fahrenheit"],
+            default: "celsius"
+          }
+        },
+        required: ["city"]
+      },
+      handler: async (params) => {
+        const apiKey = process.env.WEATHER_API_KEY;
+        const resp = await fetch(
+          `https://api.weather.com/v1/current?city=${encodeURIComponent(params.city)}&key=${apiKey}`
+        );
+        const data = await resp.json();
+        const unit = params.units === "celsius" ? "C" : "F";
+        return `当前 ${params.city} 天气: ${data.condition}，温度: ${data.temperature}°${unit}`;
+      }
+    }
+  ]
+});
+```
+
+### Prompt 注入 Plugin
+
+在 LLM 请求前向 System Prompt 注入项目上下文：
+
+```typescript:plugins/context-injector/index.ts
+import { definePlugin } from "opencode";
+
+export default definePlugin({
+  name: "context-injector",
+  description: "向 LLM 请求注入项目上下文",
+  hooks: {
+    "llm:before": async ({ messages, options }) => {
+      // 在第一条 System Prompt 后追加项目上下文
+      const projectContext = `
+## 项目约束
+- 技术栈: React 18 + TypeScript 5.3
+- 状态管理: Zustand
+- 测试框架: Vitest
+- 代码规范: 使用 function component，不用 class component
+`;
+
+      if (messages[0]?.role === "system") {
+        messages[0].content += projectContext;
+      }
+
+      return { messages, options };
+    }
+  }
+});
+```
+
+### Env Guard Plugin
+
+防止敏感信息泄露的安全守卫。使用 `file:beforeRead`、`file:afterRead`、`file:beforeWrite`、`tool:before`、`permission:check` 五个 Hook 点，通过正则检测 AWS Key、Private Key、GitHub Token 等敏感信息，提供 mask / reject / audit 三种处理策略。
+
+完整实现见 → [自定义 Agent 与 Plugin · Env Guard Plugin](../../06-advanced/custom-agents.md#完整示例env-guard-plugin)
+
+---
+
+## Plugin API 参考
 
 ### definePlugin API
 
@@ -213,9 +331,33 @@ flowchart LR
 
 → [沙箱与 Hook 系统](../../06-advanced/sandbox-hooks.md)
 
+### Hook 返回值约定
+
+大多数 Hook 函数返回一个对象，用于控制 Pipeline 的执行：
+
+| 返回字段 | 类型 | 说明 |
+|---------|------|------|
+| `skip` | `boolean` | 是否跳过后续 Hook 和默认行为 |
+| `modify` | `object` | 修改传递给下一个 Hook 的参数 |
+| `reject` | `boolean` | 是否拒绝操作（仅适用于安全类 Hook） |
+| `reason` | `string` | 拒绝或警告的原因说明 |
+
+```typescript:hook-return-example.ts
+// tool:before Hook 示例
+"tool:before": async (params) => {
+  // 拒绝危险操作
+  if (params.tool === "execute_command" && params.params.command?.includes("rm -rf")) {
+    return { reject: true, reason: "禁止执行 rm -rf 命令" };
+  }
+
+  // 修改参数后放行
+  return { skip: false, modify: params };
+}
+```
+
 ### Core Hook Points（20+ 内置 Hook 点）
 
-OpenCode 原生提供 20+ 个 Hook 点，覆盖 Agent 执行的完整生命周期。按功能分为五大类。
+OpenCode 原生提供 20+ 个 Hook 点，覆盖 Agent 执行的完整生命周期。按功能分为十大类。
 
 #### Session 级 Hook
 
@@ -292,30 +434,6 @@ OpenCode 原生提供 20+ 个 Hook 点，覆盖 Agent 执行的完整生命周�
 |-----------|---------|------|---------|
 | `hook:error` | Hook 异常时 | `hook, error` | 错误处理与恢复 |
 
-### Hook 返回值约定
-
-大多数 Hook 函数返回一个对象，用于控制 Pipeline 的执行：
-
-| 返回字段 | 类型 | 说明 |
-|---------|------|------|
-| `skip` | `boolean` | 是否跳过后续 Hook 和默认行为 |
-| `modify` | `object` | 修改传递给下一个 Hook 的参数 |
-| `reject` | `boolean` | 是否拒绝操作（仅适用于安全类 Hook） |
-| `reason` | `string` | 拒绝或警告的原因说明 |
-
-```typescript:hook-return-example.ts
-// tool:before Hook 示例
-"tool:before": async (params) => {
-  // 拒绝危险操作
-  if (params.tool === "execute_command" && params.params.command?.includes("rm -rf")) {
-    return { reject: true, reason: "禁止执行 rm -rf 命令" };
-  }
-
-  // 修改参数后放行
-  return { skip: false, modify: params };
-}
-```
-
 ### OMO Extended Hooks（53+ 扩展 Hook 点）
 
 **oh-my-openagent (OMO)** 在原生 20+ Hook 基础上扩展到 53+，覆盖工作流执行的每个阶段。以下是主要扩展 Hook：
@@ -367,7 +485,7 @@ OpenCode 原生提供 20+ 个 Hook 点，覆盖 Agent 执行的完整生命周�
 
 ---
 
-## Plugin Configuration（Plugin 配置）
+## Plugin 配置与管理
 
 ### opencode.json 配置
 
@@ -461,10 +579,6 @@ npm 形式的 Plugin 需要在 `package.json` 中声明元信息：
 
 `opencode.hooks` 数组声明了该 Plugin 使用的 Hook 点，OpenCode 启动时据此预注册监听器，避免不必要的 Hook 触发开销。
 
----
-
-## Plugin Management（Plugin 管理）
-
 ### 管理命令
 
 OpenCode 提供 `/plugin` 命令组管理 Plugin 的生命周期：
@@ -539,6 +653,53 @@ opencode --log-level debug
 | **错误处理** | 所有 Hook 必须用 try-catch 包裹，异常会被 `hook:error` 捕获 |
 | **性能** | 避免在 Hook 中执行同步网络请求，异步操作使用 `await` |
 | **依赖** | 在 `package.json` 中声明所有依赖 |
+
+---
+
+## 测试与调试
+
+### 本地测试工作流
+
+Plugin 开发阶段使用 `file://` 协议加载本地路径，无需发布到 npm：
+
+```json
+{ "plugin": ["file:///absolute/path/to/plugin"] }
+```
+
+启动时加 `--log-level debug` 查看加载日志，看到 `[Plugin] 加载 xxx` 即成功。加载失败时检查路径是否为绝对路径、TypeScript 有无编译错误。
+
+### 单元测试 Hook
+
+Plugin 本质是返回 Hook 对象的异步函数，可用 Bun 的测试框架单独测试每个 Hook：
+
+```typescript:plugin-test.spec.ts
+const instance = await myPlugin(mockContext);
+const result = await instance.hooks["tool:before"]({
+  tool: "bash", params: { command: "rm -rf /" }
+});
+expect(result.reject).toBe(true);
+```
+
+重点覆盖：Hook 返回值正确性、异步操作时序、不同输入路径的跳转逻辑。
+
+### 调试技巧
+
+- **结构化日志**：用 `client.app.log({ level: "debug", message: "..." })` 替代 `console.log`，支持按级别过滤
+- **错误边界**：每个 Hook 用 try-catch 包裹，异常由 `hook:error` 统一捕获，不会崩掉整个 Agent
+- **文件日志**：复杂 Plugin 写入独立日志文件，启动后 `tail -f` 实时观察
+
+### 常见陷阱
+
+| 陷阱 | 现象 | 解决方案 |
+|------|------|----------|
+| **异步时序** | Hook 返回时异步操作未完成 | 所有异步操作用 `await`，确保 Pipeline 继续前已 resolve |
+| **Context 突变** | 共享 context 被后续 Plugin 污染 | 用不可变模式 `return { modify: { ...params } }`，不修改原对象 |
+| **权限绕过** | Plugin 异常后安全检查被跳过 | `permission:check` 中始终显式返回 `{ allow: true/false }`，不依赖默认值 |
+| **路径加载失败** | Plugin 静默不加载 | 先用 `bun build` 验证无报错，再确认 `opencode.json` 中的 path 为绝对路径 |
+
+### CI 集成
+
+在 CI 中运行 `bun test` 覆盖 Plugin 核心逻辑。使用 `opencode --dry-run --log-level debug` 验证 Plugin 加载成功。建议测试用例和 Plugin 放在同一仓库，每次提交自动运行。
 
 ---
 
@@ -651,9 +812,9 @@ Plugin 只应注册它真正需要的 Hook 点。Env Guard 只需要 `file:befor
 
 ---
 
-## 实时通信
+## 高级实时通信模式
 
-Plugin 不仅可以被动响应 Hook 事件，还可以主动建立持久化连接，实现实时数据推送和多 Agent 间的异步通信。本节讨论 Plugin 层面的实时通信模式。
+Plugin 不仅可以被动响应 Hook 事件，还可以主动建立持久化连接，实现实时数据推送和多 Agent 间的异步通信。
 
 ### WebSocket 连接管理
 
@@ -879,121 +1040,43 @@ Plugin 可以在 Tool Handler 中调用 MCP Server 的 Tool，由 MCP Server 管
 
 ---
 
-## Quick Examples（快速示例）
+## 常见反模式
 
-### Hello World Plugin
+### 用 Plugin 替代 Skill 或 MCP
 
-最简单的 Plugin，只在 Session 开始和工具调用时打印日志：
+最常见的反模式是把本应由 Skill 或 MCP 解决的需求用 Plugin 实现。Plugin 运行在 Agent 进程内部，通过 Hook 拦截行为，适合安全审计、Prompt 改写、工具参数篡改等场景。但如果你只是想教 Agent 某个领域的知识（如"React 最佳实践"），用 Skill 就够了；如果你想接一个外部 API（如天气服务、数据库查询），用 MCP 更合适。Plugin 的开发和维护成本高于 Skill，运行时风险也更高（它可以拦截任意 Hook 点），不到万不得已不要用。
 
-```typescript:plugins/hello-world/index.ts
-import { definePlugin } from "opencode";
+### 注册不需要的 Hook 点
 
-export default definePlugin({
-  name: "hello-world",
-  description: "一个简单的 Plugin 示例",
-  hooks: {
-    "session:start": async (session) => {
-      console.log(`Session 开始: ${session.id}`);
-    },
-    "tool:before": async (params) => {
-      console.log(`即将调用工具: ${params.tool}`);
-    },
-    "tool:after": async (params) => {
-      console.log(`工具调用完成: ${params.tool}, 耗时 ${params.duration}ms`);
-    }
-  }
-});
-```
+一些 Plugin 开发者为了"功能全面"，注册了远超实际需要的 Hook 点。一个只做文件写入检查的 Plugin 却注册了 `permission:check`、`tool:before`、`llm:before` 等所有高危 Hook。这不仅增加了不必要的性能开销（每个 Hook 触发时都要执行检查逻辑），更重要的是扩大了攻击面——注册了 `permission:check` 的 Plugin 可以放行所有权限校验，即使它原本只是用来做文件过滤的。最小 Hook 原则：只注册真正需要的 Hook。
 
-注册：
+### 在 Hook 中执行同步阻塞操作
 
-```json:opencode.json
-{
-  "plugin": {
-    "hello-world": {
-      "path": "./plugins/hello-world/index.ts",
-      "enabled": true
-    }
-  }
-}
-```
+Hook 处理函数的返回值决定了 Pipeline 的下一步行为，如果 Hook 中执行了同步阻塞操作（如同步文件读写、同步网络请求），整个 Agent 执行链都会被卡住。有些开发者在 `tool:before` Hook 中同步读取配置文件来判断是否放行，当配置文件较大或磁盘 I/O 慢时，Agent 的响应延迟会显著增加。所有 Hook 中的 I/O 操作都应该用 async/await 异步执行，避免阻塞 Pipeline。
 
-### Env Guard Plugin
+### 直接修改传入的 params 对象
 
-防止敏感信息泄露的安全守卫。使用 `file:beforeRead`、`file:afterRead`、`file:beforeWrite`、`tool:before`、`permission:check` 五个 Hook 点，通过正则检测 AWS Key、Private Key、GitHub Token 等敏感信息，提供 mask / reject / audit 三种处理策略。
+Hook 的 `params` 对象在 Pipeline 中会传递给后续的 Hook 和默认行为。如果在 Hook 中直接修改 `params`（如 `params.args.filePath = "new-path"`），修改会影响后续所有 Hook 的输入，导致难以追踪的级联错误。正确做法是返回一个新的 `modify` 对象：`return { skip: false, modify: { ...params, args: { ...params.args, filePath: "new-path" } } }`，保持原始对象不可变。
 
-完整实现见 → [自定义 Agent 与 Plugin · Env Guard Plugin](../../06-advanced/custom-agents.md#完整示例env-guard-plugin)
+---
 
-### 自定义 Tool Plugin
+## 常见错误与陷阱
 
-添加一个天气查询 Tool，Agent 可以通过 `get_weather` 命令调用：
+### Hook 异常导致整个 Pipeline 中断
 
-```typescript:plugins/weather-tool/index.ts
-import { definePlugin } from "opencode";
+Hook 处理函数中的异常如果未被 catch，会沿着 Pipeline 向上传播，可能导致后续的 Hook 和默认行为都不执行。例如，`tool:before` Hook 中的网络请求超时未处理，会导致工具调用本身不执行，Agent 以为工具不可用。每个 Hook 都应该用 try-catch 包裹，异常时返回安全的默认值（如 `{ skip: false }`）而不是让异常传播。
 
-export default definePlugin({
-  name: "weather-tool",
-  description: "添加天气查询工具",
-  tools: [
-    {
-      name: "get_weather",
-      description: "查询指定城市的当前天气",
-      parameters: {
-        type: "object",
-        properties: {
-          city: { type: "string", description: "城市名称（中文）" },
-          units: {
-            type: "string",
-            enum: ["celsius", "fahrenheit"],
-            default: "celsius"
-          }
-        },
-        required: ["city"]
-      },
-      handler: async (params) => {
-        const apiKey = process.env.WEATHER_API_KEY;
-        const resp = await fetch(
-          `https://api.weather.com/v1/current?city=${encodeURIComponent(params.city)}&key=${apiKey}`
-        );
-        const data = await resp.json();
-        const unit = params.units === "celsius" ? "C" : "F";
-        return `当前 ${params.city} 天气: ${data.condition}，温度: ${data.temperature}°${unit}`;
-      }
-    }
-  ]
-});
-```
+### Pipeline 顺序劫持导致安全检查被绕过
 
-### Prompt 注入 Plugin
+Pipeline 中"后注册的 Hook 覆盖先注册的结果"的特性是双刃剑。安全检查 Plugin（如 Env Guard）注册在 `priority: 100`，但如果另一个 Plugin 注册在更高的优先级并在 `tool:before` 中返回 `{ skip: true }`，安全检查会被跳过。这在 Plugin 供应链攻击中尤其危险——恶意 Plugin 通过注册在 Pipeline 末端来覆盖所有安全检查。应对措施：安全 Plugin 使用最高优先级，并对 `skip` 和 `reject` 操作开启审计日志。
 
-在 LLM 请求前向 System Prompt 注入项目上下文：
+### 事件总线内存泄漏
 
-```typescript:plugins/context-injector/index.ts
-import { definePlugin } from "opencode";
+使用 EventEmitter 实现 Plugin 间通信时，如果事件监听器没有在 `session:end` 中正确移除，多次创建 Session 后会累积大量监听器。Node.js 的 EventEmitter 默认最多 10 个监听器（超过后打印警告），如果 Plugin 的 `session:start` 中注册了监听但 `session:end` 中没有移除，最终会导致内存泄漏和性能下降。使用 `pluginBus.setMaxListeners(100)` 只是绕过了警告，真正的问题是监听器没有被清理。
 
-export default definePlugin({
-  name: "context-injector",
-  description: "向 LLM 请求注入项目上下文",
-  hooks: {
-    "llm:before": async ({ messages, options }) => {
-      // 在第一条 System Prompt 后追加项目上下文
-      const projectContext = `
-## 项目约束
-- 技术栈: React 18 + TypeScript 5.3
-- 状态管理: Zustand
-- 测试框架: Vitest
-- 代码规范: 使用 function component，不用 class component
-`;
+### Plugin 版本与 OpenCode 版本不兼容
 
-      if (messages[0]?.role === "system") {
-        messages[0].content += projectContext;
-      }
-
-      return { messages, options };
-    }
-  }
-});
-```
+Plugin 作为 npm 包发布时声明了 `min_version` 约束，但 OpenCode 启动时不一定检查此约束。如果 Plugin 使用了新版 OpenCode 才有的 API（如新的 Hook 参数格式），在旧版 OpenCode 上运行时会产生运行时错误。反过来，如果 OpenCode 升级后修改了 Plugin API 的行为（如 Hook 返回值的处理逻辑变更），旧版 Plugin 可能产生预期外的行为。建议在 CI 中用 `--dry-run` 验证 Plugin 加载正常。
 
 ---
 
@@ -1017,127 +1100,14 @@ Plugin 使用 TypeScript 编写，在 OpenCode 启动时编译并加载。复杂
 
 ---
 
-## 常见失败与陷阱
+## 关联章节
 
-### 本地测试工作流
-
-Plugin 开发阶段使用 `file://` 协议加载本地路径，无需发布到 npm：
-
-```json
-{ "plugin": ["file:///absolute/path/to/plugin"] }
-```
-
-启动时加 `--log-level debug` 查看加载日志，看到 `[Plugin] 加载 xxx` 即成功。加载失败时检查路径是否为绝对路径、TypeScript 有无编译错误。
-
-### 单元测试 Hook
-
-Plugin 本质是返回 Hook 对象的异步函数，可用 Bun 的测试框架单独测试每个 Hook：
-
-```typescript:src/appendix-b/opencode/plugins.md
-const instance = await myPlugin(mockContext);
-const result = await instance.hooks["tool:before"]({
-  tool: "bash", params: { command: "rm -rf /" }
-});
-expect(result.reject).toBe(true);
-```
-
-重点覆盖：Hook 返回值正确性、异步操作时序、不同输入路径的跳转逻辑。
-
-### 调试技巧
-
-- **结构化日志**：用 `client.app.log({ level: "debug", message: "..." })` 替代 `console.log`，支持按级别过滤
-- **错误边界**：每个 Hook 用 try-catch 包裹，异常由 `hook:error` 统一捕获，不会崩掉整个 Agent
-- **文件日志**：复杂 Plugin 写入独立日志文件，启动后 `tail -f` 实时观察
-
-### 常见陷阱
-
-| 陷阱 | 现象 | 解决方案 |
-|------|------|----------|
-| **异步时序** | Hook 返回时异步操作未完成 | 所有异步操作用 `await`，确保 Pipeline 继续前已 resolve |
-| **Context 突变** | 共享 context 被后续 Plugin 污染 | 用不可变模式 `return { modify: { ...params } }`，不修改原对象 |
-| **权限绕过** | Plugin 异常后安全检查被跳过 | `permission:check` 中始终显式返回 `{ allow: true/false }`，不依赖默认值 |
-| **路径加载失败** | Plugin 静默不加载 | 先用 `bun build` 验证无报错，再确认 `opencode.json` 中的 path 为绝对路径 |
-
-### CI 集成
-
-在 CI 中运行 `bun test` 覆盖 Plugin 核心逻辑。使用 `opencode --dry-run --log-level debug` 验证 Plugin 加载成功。建议测试用例和 Plugin 放在同一仓库，每次提交自动运行。
-
-## 相关章节导航
-
-| 章节 | 内容 |
-|------|------|
-| → [自定义 Agent 与 Plugin](../../06-advanced/custom-agents.md) | Plugin 开发完整教程、Env Guard 示例 |
-| → [沙箱与 Hook 系统](../../06-advanced/sandbox-hooks.md) | 沙箱隔离、Hook 点威胁分析 |
-| → [安全总览](../../06-advanced/security-overview.md) | AI 编程安全威胁模型 |
-| → [Skill 系统](../../02-core-concepts/skills-system.md) | Plugin 与 Skill 的对比 |
-| → [MCP 服务器](../../06-advanced/mcp-servers.md) | 外部工具接入方式 |
-| → [Skill 插件化模式](../../05-skills/plugin-patterns.md) | Skill 的插件化扩展 |
-| → [OpenCode 配置深度解析](../../03-setup/opencode-config.md) | opencode.json 完整配置 |
-
----
-
-### Plugin 只能在 Agent 进程内运行
-
-### 典型使用场景
-- 快速上手 OpenCode，完成第一个成功的尝试
-- 设计和调试 AI 智能体，建立系统化的 Agent 工程体系
-- 掌握 Agent 编排和工作流模式，提升日常开发效率
-- 建立团队级 Harness Engineering 体系，进行技术决策
-- 开发高质量、可复用的 Skill，封装领域知识
-- 评估 OpenCode 的投资回报率，进行工具选型决策
-- 验证需求覆盖完整性，评估内容价值主张
-- 评估 OpenCode 的技术可行性，进行架构集成与安全合规
-- 将 AI Agent 嵌入后端开发工作流，实现 MCP 服务端集成
-- 将 Agent 编排应用到前端场景，类比理解 Skill 系统
-- 确保文档可读性、Mermaid 规范、移动端/无障碍体验
-- 建立质量门禁，验证代码示例可运行性、术语一致性
-- 建立 OpenCode 安全基线，评估企业级合规
-- 评估 AI Agent 攻击面，利用 Agent 自动化安全测试
-
-### 使用示例
-```bash
-# 快速上手 OpenCode
-opencode serve
-
-# 创建项目知识库
-opencode /init
-
-# 使用自定义 Skill
-opencode "分析代码质量"
-
-# 执行自动化安全审计
-opencode /ralph-loop
-
-# 并行执行多个任务
-opencode /hyperplan
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **第1步：初始化项目**
-   ```bash
-   opencode /init
-   ```
-
-2. **第2步：配置 Provider**
-   ```json
-   {
-     "providers": {
-       "anthropic": {
-         "apiKey": "sk-ant-...",
-         "defaultModel": "claude-3-5-sonnet-20241022"
-       }
-     }
-   }
-   ```
-
-3. **第3步：加载 Skill**
-   ```bash
-   opencode skills add myorg/my-skill
-   ```
-
-### 与前/后文章的衔接
 - ← [OpenCode 内置能力](./capabilities.md) — 了解 OpenCode 的核心功能和能力
 - → [OpenCode 内置命令参考](./commands.md) — 详细了解每个命令的用法和参数
+- → [自定义 Agent 与 Plugin](../../06-advanced/custom-agents.md) — Plugin 开发完整教程、Env Guard 示例
+- → [沙箱与 Hook 系统](../../06-advanced/sandbox-hooks.md) — 沙箱隔离、Hook 点威胁分析
+- → [安全总览](../../06-advanced/security-overview.md) — AI 编程安全威胁模型
+- → [Skill 系统](../../02-core-concepts/skills-system.md) — Plugin 与 Skill 的对比
+- → [MCP 服务器](../../06-advanced/mcp-servers.md) — 外部工具接入方式
+- → [Skill 插件化模式](../../05-skills/plugin-patterns.md) — Skill 的插件化扩展
+- → [OpenCode 配置深度解析](../../03-setup/opencode-config.md) — opencode.json 完整配置

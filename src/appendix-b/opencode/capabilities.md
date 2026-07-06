@@ -176,83 +176,7 @@ OpenCode 的配置以 `opencode.json` 为核心，支持全局（`~/.config/open
 
 ---
 
-## 读者视角
 
-### 适用读者角色
-- 入门开发者 — 适合快速上手 OpenCode 的基础能力，了解核心概念和常用命令
-- 智能体开发工程师 — 需要设计、调试、进化 AI 编码智能体，建立系统化的 Agent 工程体系
-- 效率开发者 — 已用 AI 工具，想掌握 Agent 编排和工作流模式，提升日常开发效率 2x+
-- 技术负责人 — 团队技术决策者，关注标准化，建立团队级 **Harness Engineering（驾驭工程）** 体系
-- Skill 作者 — 有 AI 使用经验，想开发高质量、可复用的 Skill
-- 工程经理 — 评估团队工具选型，判断 OpenCode 的投资回报率
-- 需求分析师/产品经理 — 验证需求覆盖完整性，评估内容价值主张
-- 系统架构师/技术顾问 — 评估 OpenCode 的技术可行性、架构集成与安全合规
-- 后端开发者/API 工程师 — 将 AI Agent 嵌入后端开发工作流，掌握 MCP 服务端集成
-- 前端开发者/UI 工程师 — 将 Agent 编排应用到前端场景，类比理解 Skill 系统
-- 文档 UX 专家 — 确保文档可读性、Mermaid 规范、移动端/无障碍体验
-- 技术审校/QA 编辑 — 建立质量门禁，验证代码示例可运行性、术语一致性
-- 安全工程师/架构师 — 建立 OpenCode 安全基线，评估企业级合规
-- 安全研究人员/红队成员 — 评估 AI Agent 攻击面，利用 Agent 自动化安全测试
-
-### 典型使用场景
-- 快速上手 OpenCode，完成第一个成功的尝试
-- 设计和调试 AI 智能体，建立系统化的 Agent 工程体系
-- 掌握 Agent 编排和工作流模式，提升日常开发效率
-- 建立团队级 Harness Engineering 体系，进行技术决策
-- 开发高质量、可复用的 Skill，封装领域知识
-- 评估 OpenCode 的投资回报率，进行工具选型决策
-- 验证需求覆盖完整性，评估内容价值主张
-- 评估 OpenCode 的技术可行性，进行架构集成与安全合规
-- 将 AI Agent 嵌入后端开发工作流，实现 MCP 服务端集成
-- 将 Agent 编排应用到前端场景，类比理解 Skill 系统
-- 确保文档可读性、Mermaid 规范、移动端/无障碍体验
-- 建立质量门禁，验证代码示例可运行性、术语一致性
-- 建立 OpenCode 安全基线，评估企业级合规
-- 评估 AI Agent 攻击面，利用 Agent 自动化安全测试
-
-### 使用示例
-```bash
-# 快速上手 OpenCode
-opencode serve
-
-# 创建项目知识库
-opencode /init
-
-# 使用自定义 Skill
-opencode "分析代码质量"
-
-# 执行自动化安全审计
-opencode /ralph-loop
-
-# 并行执行多个任务
-opencode /hyperplan
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **第1步：初始化项目**
-   ```bash
-   opencode /init
-   ```
-
-2. **第2步：配置 Provider**
-   ```json
-   {
-     "providers": {
-       "anthropic": {
-         "apiKey": "sk-ant-...",
-         "defaultModel": "claude-3-5-sonnet-20241022"
-       }
-     }
-   }
-   ```
-
-3. **第3步：加载 Skill**
-   ```bash
-   opencode skills add myorg/my-skill
-   ```
 
 ## 内置 Skill 参考
 
@@ -287,6 +211,14 @@ OpenCode 内置了多个 Skill，可通过 `skill(name="skill-name")` 加载。�
 
 **Hook 链过深**：在一个事件上注册多个 Hook，且 Hook 之间互相触发形成依赖链。例如 `PostToolUse` Hook 触发检查、检查触发日志、日志触发告警，中间任何一个环节失败都可能导致整条链断裂。Hook 应设计为独立、幂等的处理单元，避免级联依赖。
 
+## 常见错误与陷阱
+
+**Skill 与 Plugin 混淆**：不清楚 Skill 是声明式指令（Markdown 写"做什么"），而 Plugin 是编程式扩展（TypeScript 写"怎么做"）。错误地将需要编程逻辑的扩展写成 Skill（结果无法满足），或者将纯配置指令写成 Plugin（过度工程）。选型原则：能靠规则说清楚的用 Skill，需要代码逻辑的用 Plugin。
+
+**MCP 服务器配置不当**：为每一项数据需求都单独配置一个 MCP 服务器，忽略 OpenCode 内置的文件读取（Read/Glob/Grep）工具。内置工具已经提供高效的本地文件访问，只有需要外部 API 或数据库访问时才需要 MCP。
+
+**tignore 滥用**：在 `opencode.json` 的 `ignore` 列表中排除过多目录，导致 Agent 无法看到项目全貌。常见错误是排除 `node_modules` 以外的所有生成目录，结果 Agent 无法读取 `dist/` 下的构建产物或 `coverage/` 下的测试报告。应只排除确实不需要 Agent 接触的目录（如敏感配置、凭据文件）。
+
 ## 适用场景与限制
 
 **适用场景**：OpenCode 最适合需要高度定制化 AI 编码体验的工程团队。多模型支持让团队可以根据任务选择最合适的 LLM（大模型做架构、小模型做格式化）；Plugin + Skill + MCP 三层扩展体系覆盖从配置规则到全功能扩展的所有需求；Category 子 Agent 系统适合需要专业化分工的复杂项目。
@@ -295,14 +227,8 @@ OpenCode 内置了多个 Skill，可通过 `skill(name="skill-name")` 加载。�
 
 **限制说明**：OpenCode 的终端原生 UI 对偏好图形化 IDE 的开发者有学习曲线。Plugin 开发需要 TypeScript 能力，Skill 编写需要了解 Markdown 模板和指令语法。多模型切换虽然灵活，但不同模型的行为差异可能导致结果不一致，需要额外的 prompt 适配工作。
 
-## 常见失败与陷阱
-
-**Skill 与 Plugin 混淆**：不清楚 Skill 是声明式指令（Markdown 写"做什么"），而 Plugin 是编程式扩展（TypeScript 写"怎么做"）。错误地将需要编程逻辑的扩展写成 Skill（结果无法满足），或者将纯配置指令写成 Plugin（过度工程）。选型原则：能靠规则说清楚的用 Skill，需要代码逻辑的用 Plugin。
-
-**MCP 服务器配置不当**：为每一项数据需求都单独配置一个 MCP 服务器，忽略 OpenCode 内置的文件读取（Read/Glob/Grep）工具。内置工具已经提供高效的本地文件访问，只有需要外部 API 或数据库访问时才需要 MCP。
-
-**tignore 滥用**：在 `opencode.json` 的 `ignore` 列表中排除过多目录，导致 Agent 无法看到项目全貌。常见错误是排除 `node_modules` 以外的所有生成目录，结果 Agent 无法读取 `dist/` 下的构建产物或 `coverage/` 下的测试报告。应只排除确实不需要 Agent 接触的目录（如敏感配置、凭据文件）。
-
-## 相关章节
+## 关联章节
 
 - → [OpenCode 内置命令参考](./commands.md) — 详细了解每个命令的用法和参数
+- → [oh-my-openagent **Agent（智能体）** 设计与开发指南](./agent-architecture.md) — OMO Agent 架构详解
+- → [OpenCode Plugin 系统参考](./plugins.md) — Plugin API 和 Hook 点参考

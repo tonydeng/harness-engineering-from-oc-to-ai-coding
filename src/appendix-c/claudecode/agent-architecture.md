@@ -628,116 +628,6 @@ color: green
 
 ---
 
-## 关联章节
-
-- ← [Claude Code 扩展机制](./extensions.md) — Subagent、Hooks、Plugins 完整参考
-- ← [Claude Code 命令参考](./commands.md) — `/fork`、`/background`、`/agents` 命令详解
-- ← [Claude Code 生态参考](./ecosystem.md) — 社区 Subagent、Skills 推荐
-- → [oh-my-openagent **Agent（智能体）** 设计与开发指南](../../appendix-b/opencode/agent-architecture.md) — OMO 三层编排体系对比参考
-- → [自定义工作流](../../04-workflows/custom-workflows.md) — Team Mode 多 Agent 协作
-- → [Agent 派生模式](../../04-workflows/agent-derivation.md) — Agent 动态生成模式
-
----
-
-## 读者视角
-
-### 适用读者角色
-- 入门开发者 — 需要快速上手 Claude Code 的 Agent 体系
-- 智能体开发工程师 — 需要设计、调试、进化 Claude Code 中的自定义 Agent 和 Subagent
-- 效率开发者 — 已有 AI 工具经验，想通过 Claude Code 提升 2x+ 效率
-- 技术负责人 — 需要评估 Claude Code 的技术可行性和团队级 **Harness Engineering（驾驭工程）** 体系
-- Skill作者 — 需要开发自定义 Skill 和 MCP 桥接，实现团队最佳实践复用
-
-### 典型使用场景
-- 需要创建自定义 Subagent 处理特定任务
-- 需要设计 Agent + Skill 组合实现专业知识
-- 需要实现多 Agent 协作工作流
-- 需要设置 Hook 自动触发 Subagent
-- 需要实现批量任务分解和并行处理
-
-### 使用示例
-```bash
-# 创建自定义 Subagent
-/clone my-helper "重构这个模块的 API 接口"
-
-# 切换到特定 Agent
-/agents
-
-# 手动转后台
-/background
-
-# 批量分解任务
-/batch "重构整个服务层"
-
-# 设置 Hook 自动审查
-/hooks
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **第1步：创建 Subagent 文件**
-   ```markdown
-   # .claude/agents/my-helper.md
-   ---
-   name: my-helper
-   description: 我的通用助手，处理常规开发任务
-   model: sonnet
-   effort: medium
-   maxTurns: 30
-   tools: Read Write Edit Bash Grep Glob
-   ---
-   
-   # System Prompt
-   
-   你是一个通用的开发助手。请遵循以下原则：
-   
-   1. 先理解问题再动手，必要时列出方案让用户选择
-   2. 修改前先读取相关文件，理解上下文
-   3. 所有输出用中文
-   ```
-
-2. **第2步：创建 Skill**
-   ```markdown
-   # .claude/skills/react-performance.md
-   ---
-   name: react-performance
-   description: React 性能优化最佳实践
-   ---
-   
-   当你分析 React 组件性能时，遵循以下步骤：
-   
-   1. **识别问题**：检查不必要的重渲染、大组件拆分、状态提升层次
-   2. **分析工具**：用 React DevTools Profiler 或浏览器 Performance 面板定位瓶颈
-   3. **优化手段**（按优先级）：
-      - `React.memo` 包裹纯展示组件
-      - `useMemo` / `useCallback` 缓存计算和回调
-      - 状态下推，减少 Context 提供者范围
-   4. **验证**：优化前后对比渲染次数
-   ```
-
-3. **第3步：配置 Hook**
-   ```json
-   # .claude/hooks/hooks.json
-   {
-     "hooks": {
-       "PostToolUse": [
-         {
-           "matcher": "Write|Edit",
-           "hooks": [
-             {
-               "type": "agent",
-               "agent": "code-reviewer",
-               "prompt": "审查刚刚修改的文件：{{output}}"
-             }
-           ]
-         }
-       ]
-     }
-   }
-   ```
-
 ## 常见反模式
 
 设计 Claude Code Agent 时，以下反模式会限制 Agent 系统的可维护性和扩展性：
@@ -756,7 +646,7 @@ color: green
 
 **限制说明**：Claude Code 仅支持 Anthropic Claude 系列模型，无法利用 GPT-4o、Gemini 或本地模型的能力差异。这意味着对于某些任务（如结构化输出或数学推理），无法切换到可能更合适的模型。六层扩展体系虽然灵活，但各层之间的交互优先级和冲突解决规则需要人工排查，缺乏统一的调试工具。
 
-## 常见失败与陷阱
+## 常见错误与陷阱
 
 **MCP 服务器选择错误**：为内置工具已经能胜任的任务引入 MCP 服务器。例如使用 MCP 文件系统服务器来做文件的增删改查，而 Claude Code 的 File Tools（Read/Write/Edit）已经优化了文件操作并内置了差异分析和冲突检测。MCP 应留给外部 API 调用和数据库访问。
 
@@ -766,10 +656,11 @@ color: green
 
 **Agent 记忆失效**：依赖 Agent 的长期记忆功能时没有检查记忆存储的状态。Claude Code 的记忆基于向量检索，如果知识库内容发生变化未及时重建索引，Agent 会检索到过期或冲突的信息。
 
-## 相关章节
+## 关联章节
 
-- → [Claude Code 内置能力](./capabilities.md) — 命令、工具集、配置方式的完整参考
-- → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法
-- → [Claude Code 扩展机制参考](./extensions.md) — 六层扩展体系完整参考（CLAUDE.md、Skills、MCP、Subagent、Hook、Plugin）
-- → [Claude **Agent（智能体）** SDK：编程式 Agent 开发](./agent-sdk.md) — 通过 `@anthropic-ai/claude-agent-sdk` 编程式驱动 Agent
-- → [Agent 编排](../../02-core-concepts/agent-orchestration.md) — Agent 设计哲学和基础类型体系
+- ← [Claude Code 扩展机制](./extensions.md) — Subagent、Hooks、Plugins 完整参考
+- ← [Claude Code 命令参考](./commands.md) — `/fork`、`/background`、`/agents` 命令详解
+- ← [Claude Code 生态参考](./ecosystem.md) — 社区 Subagent、Skills 推荐
+- → [oh-my-openagent **Agent（智能体）** 设计与开发指南](../../appendix-b/opencode/agent-architecture.md) — OMO 三层编排体系对比参考
+- → [自定义工作流](../../04-workflows/custom-workflows.md) — Team Mode 多 Agent 协作
+- → [Agent 派生模式](../../04-workflows/agent-derivation.md) — Agent 动态生成模式
