@@ -269,7 +269,7 @@ Pi 的 Project Trust 机制在交互模式下会弹出确认对话框，但在 P
 
 了解 Esc 的单击和双击行为差异。如果只是想取消当前操作，按一次 Esc 然后等待。如果想彻底停止 Agent，使用 Ctrl+C。自定义快捷键（编辑 `~/.pi/agent/keybindings.json`）可以将 Session Tree 绑定到其他不常用的按键组合。
 
-## 相关章节
+## 关联章节
 
 - ← [Pi Agent 概述与核心概念](./overview.md) — 提供 Pi 的设计哲学和核心架构
 - → [扩展体系详解](./customization.md) — 学习 Pi 的四层扩展体系

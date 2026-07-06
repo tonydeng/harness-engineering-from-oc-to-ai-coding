@@ -1164,7 +1164,7 @@ SDK 的 `sessionId` 参数依赖本地文件系统存储 Session 数据。在多
 
 对于需要跨实例共享 Session 的场景，实现自定义的 Session 存储后端（数据库或 Redis）。将 Session 数据序列化后存储在外部系统中，在新实例启动时反序列化恢复。不要依赖本地文件系统作为 Session 持久化的唯一机制。
 
-## 相关章节
+## 关联章节
 
 - → [Claude Code SDK 与程序化集成](./sdk.md) — 三层次 SDK 总览（MCP / Hooks / CLI / 天气 Agent 案例）
 - → [Claude Code **Agent（智能体）** 设计与开发指南](./agent-architecture.md) — Filesystem Subagent 方式（配置文件比）

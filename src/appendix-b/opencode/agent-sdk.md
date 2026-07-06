@@ -1025,7 +1025,7 @@ SDK 开发中最常见的故障是 Session 累积的消息超出模型上下文�
 
 没有 Token 预算控制的 SDK 调用容易产生意外的高额账单。一个不受限的 prompt（如"列出所有文件并分析每个文件的复杂度"）可能消耗数万 Token。生产环境中应实现三层防护：在 prompt 中加入范围限制、配置 `maxTokens` 限制每次响应长度、每次 prompt 后检查 `session.cost` 字段是否超过预算阈值。超预算时记录告警并中止后续调用。
 
-## 相关章节
+## 关联章节
 
 - → [OpenCode SDK 与程序化集成](./sdk.md) — 三层次 SDK 总览（Plugin SDK / CLI 管道 / 天气 Agent 案例）
 - → [oh-my-openagent **Agent（智能体）** 设计与开发指南](./agent-architecture.md) — 配置式自定义 Agent（Category + `task()`）

@@ -380,7 +380,7 @@ Claude Code 按特定目录结构自动发现 Skills（`~/.claude/skills/<name>/
 
 创建新 Skill 时，严格遵循目录结构规范。使用 `/skills` 命令验证 Skill 是否被正确识别。如果 Skill 安装后没有出现在列表中，首先检查目录层级和文件名是否正确，然后检查 YAML frontmatter 的 `name` 和 `description` 字段是否完整。
 
-## 相关章节
+## 关联章节
 
 - → [Claude Code 内置能力](./capabilities.md) — 命令、工具、配置方式的完整参考
 - → [OpenCode 生态参考](../../appendix-b/opencode/ecosystem.md) — OpenCode 开源生态对比

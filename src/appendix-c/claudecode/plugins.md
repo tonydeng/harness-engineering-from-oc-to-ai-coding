@@ -614,7 +614,7 @@ MCP 支持 stdio、http 和 sse 三种传输类型。stdio 适合本地工具（
 
 本地 MCP 服务器应该使用 stdio 传输，远程服务才使用 http。stdio 通信通过标准输入输出进行，不监听任何端口，不受网络攻击影响。如果你的 MCP 服务器只在本地运行，使用 http 传输不仅浪费资源，还可能在本地暴露一个 HTTP 端口。
 
-## 相关章节
+## 关联章节
 
 - → [Claude Code 内置能力](./capabilities.md) — 命令、工具集、配置方式的完整参考
 - → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法

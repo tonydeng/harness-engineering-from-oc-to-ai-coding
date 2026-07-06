@@ -964,7 +964,7 @@ OMO 使用工厂模式创建 Agent，统一了 11 个 Agent 的创建逻辑—�
 
 **忽略模型差异**：为一个模型设计的 Agent prompt，不经调整直接用于另一个模型。Claude 擅长遵循长指令、GPT 擅长结构化输出、本地小模型需要更短的 prompt。OMO 支持多模型混排，但需要为每个模型适配 prompt 风格、约束数量和工具选择，而不是期望一套配置通吃。
 
-## 常见错误与陷阱
+## 常见失败与陷阱
 
 **Category 选型不当**：将需要大量视觉判断的任务交给 `quick` 或 `unspecified-high` Category。`visual-engineering` 不仅能处理前端代码，其底层模型经过视觉任务优化，对 UI 布局、动画时序、样式一致性有更好的理解。选 Category 时不要只看名字，要理解每个 Category 的模型特性。
 
@@ -982,7 +982,7 @@ OMO 使用工厂模式创建 Agent，统一了 11 个 Agent 的创建逻辑—�
 
 **限制说明**：当前的编排模型是星型拓扑——主 Agent 分发任务并汇聚结果，缺乏子 Agent 之间的直接通信能力。如果子 Agent A 的输出需要实时反馈给子 Agent B（而非通过主 Agent 中继），现有的编排模式会引入延迟和额外 token 消耗。此外，`run_in_background` 任务目前不支持跨会话持久化和恢复，会话中断后无法重新连接后台任务。
 
-## 相关章节
+## 关联章节
 
 - ← [OpenCode 内置能力](./capabilities.md) — Agent 章节的全景概览
 - ← [oh-my-openagent 集成](../../03-setup/oh-my-openagent-setup.md) — 安装和基础配置

@@ -45,18 +45,24 @@ class AttckChunk:
 # Parser — mdBook 导航目录结构感知（与原版一致）
 # ---------------------------------------------------------------------------
 
-TA_ID_PATTERN = re.compile(r'(TA\d{4})')
-T_ID_PATTERN  = re.compile(r'(T\d{4}(?:\.\d{3})?)')
+EXTRACT_TA_ID = re.compile(r'(TA\d{4})')
+EXTRACT_T_ID  = re.compile(r'(T\d{4}(?:\.\d{3})?)')
+EXTRACT_H1    = re.compile(r'^#\s+(.+)$', re.MULTILINE)
 
 def extract_ta_id(text: str) -> str:
     """从正文中提取第一个 TAxxxx 编号"""
-    m = TA_ID_PATTERN.search(text)
+    m = EXTRACT_TA_ID.search(text)
     return m.group(1) if m else "TA0000"
 
 def extract_t_id(text: str) -> str:
     """从正文中提取第一个 Txxxx 编号"""
-    m = T_ID_PATTERN.search(text)
+    m = EXTRACT_T_ID.search(text)
     return m.group(1) if m else "T0000"
+
+def extract_title(text: str) -> str | None:
+    """从 markdown 正文中提取 H1 标题"""
+    m = EXTRACT_H1.search(text)
+    return m.group(1).strip() if m else None
 
 
 def parse_mdbook(src_dir: str) -> Iterator[AttckChunk]:
@@ -83,9 +89,15 @@ def parse_mdbook(src_dir: str) -> Iterator[AttckChunk]:
         if os.path.exists(tactic_readme):
             text = _read_file(tactic_readme)
             ta_id = extract_ta_id(text)
+            ta_title = extract_title(text)
             yield AttckChunk(
                 text=text,
-                meta={"level": "tactic", "ta_id": ta_id, "ta_name": ta_name},
+                meta={
+                    "level": "tactic",
+                    "ta_id": ta_id,
+                    "ta_name": ta_name,
+                    "t_name": ta_title,
+                },
             )
         else:
             ta_id = "TA0000"
@@ -97,9 +109,16 @@ def parse_mdbook(src_dir: str) -> Iterator[AttckChunk]:
             if os.path.isfile(fpath) and fname.endswith(".md") and fname != "README.md":
                 text = _read_file(fpath)
                 t_id = fname.split("-")[0]  # "T1059-command.md" → "T1059"
+                t_name = extract_title(text)
                 yield AttckChunk(
                     text=text,
-                    meta={"level": "technique", "ta_id": ta_id, "t_id": t_id},
+                    meta={
+                        "level": "technique",
+                        "ta_id": ta_id,
+                        "ta_name": ta_name,
+                        "t_id": t_id,
+                        "t_name": t_name,
+                    },
                 )
 
             elif os.path.isdir(fpath):
@@ -109,12 +128,15 @@ def parse_mdbook(src_dir: str) -> Iterator[AttckChunk]:
                     if sub_fname.endswith(".md"):
                         text = _read_file(sub_fpath)
                         sub_id = sub_fname.split("-")[0]  # "T1059.001-sub.md" → "T1059.001"
+                        sub_name = extract_title(text)
                         yield AttckChunk(
                             text=text,
                             meta={
                                 "level": "sub_technique",
                                 "ta_id": ta_id,
+                                "ta_name": ta_name,
                                 "t_id": fname,  # 父目录名即技术ID
+                                "t_name": sub_name,
                                 "sub_id": sub_id,
                             },
                         )

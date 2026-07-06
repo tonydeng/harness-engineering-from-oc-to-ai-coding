@@ -137,7 +137,7 @@ MiMo Code 维护项目级记忆文件（Markdown 格式），跨会话持久存�
 
 ## 核心特性速查
 
-| 特性 | 说明 | 相关章节 |
+| 特性 | 说明 | 关联章节 |
 |------|------|---------|
 | **多智能体** | Build（默认）、Plan（只读分析）、Compose（编排） | [架构深度解析](./agent-architecture.md) |
 | **持久化记忆** | SQLite FTS5 全文搜索支持的跨会话记忆 | [架构深度解析](./agent-architecture.md) |

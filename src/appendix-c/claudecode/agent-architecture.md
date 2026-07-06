@@ -628,17 +628,6 @@ color: green
 
 ---
 
-## 关联章节
-
-- ← [Claude Code 扩展机制](./extensions.md) — Subagent、Hooks、Plugins 完整参考
-- ← [Claude Code 命令参考](./commands.md) — `/fork`、`/background`、`/agents` 命令详解
-- ← [Claude Code 生态参考](./ecosystem.md) — 社区 Subagent、Skills 推荐
-- → [oh-my-openagent **Agent（智能体）** 设计与开发指南](../../appendix-b/opencode/agent-architecture.md) — OMO 三层编排体系对比参考
-- → [自定义工作流](../../04-workflows/custom-workflows.md) — Team Mode 多 Agent 协作
-- → [Agent 派生模式](../../04-workflows/agent-derivation.md) — Agent 动态生成模式
-
-
-
 ## 常见反模式
 
 设计 Claude Code Agent 时，以下反模式会限制 Agent 系统的可维护性和扩展性：
@@ -666,3 +655,12 @@ color: green
 **忽略 CLAUDE.md 的目录层级**：将所有配置写在一个 `CLAUDE.md` 中，不知道 Claude Code 支持目录级 `CLAUDE.md`。实际上，`src/api/CLAUDE.md` 中的规则只对 `src/api/` 下的文件生效，这比在根 CLAUDE.md 中写条件规则更精确、更高效。
 
 **Agent 记忆失效**：依赖 Agent 的长期记忆功能时没有检查记忆存储的状态。Claude Code 的记忆基于向量检索，如果知识库内容发生变化未及时重建索引，Agent 会检索到过期或冲突的信息。
+
+## 关联章节
+
+- ← [Claude Code 扩展机制](./extensions.md) — Subagent、Hooks、Plugins 完整参考
+- ← [Claude Code 命令参考](./commands.md) — `/fork`、`/background`、`/agents` 命令详解
+- ← [Claude Code 生态参考](./ecosystem.md) — 社区 Subagent、Skills 推荐
+- → [oh-my-openagent **Agent（智能体）** 设计与开发指南](../../appendix-b/opencode/agent-architecture.md) — OMO 三层编排体系对比参考
+- → [自定义工作流](../../04-workflows/custom-workflows.md) — Team Mode 多 Agent 协作
+- → [Agent 派生模式](../../04-workflows/agent-derivation.md) — Agent 动态生成模式

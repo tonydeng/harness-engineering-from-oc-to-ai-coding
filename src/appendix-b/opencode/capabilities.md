@@ -227,7 +227,7 @@ OpenCode 内置了多个 Skill，可通过 `skill(name="skill-name")` 加载。�
 
 **限制说明**：OpenCode 的终端原生 UI 对偏好图形化 IDE 的开发者有学习曲线。Plugin 开发需要 TypeScript 能力，Skill 编写需要了解 Markdown 模板和指令语法。多模型切换虽然灵活，但不同模型的行为差异可能导致结果不一致，需要额外的 prompt 适配工作。
 
-## 相关章节
+## 关联章节
 
 - → [OpenCode 内置命令参考](./commands.md) — 详细了解每个命令的用法和参数
 - → [oh-my-openagent **Agent（智能体）** 设计与开发指南](./agent-architecture.md) — OMO Agent 架构详解

@@ -333,7 +333,7 @@ RPC 模式通过 stdin/stdout 的 JSONL 协议通信，这意味着你不能在 
 
 使用 `/fewer-permission-prompts` 命令扫描日志并自动添加白名单，减少重复的权限提示。对于常用的构建和测试命令，手动添加到 `.claude/settings.json` 的 `permissions.allow` 列表中。在团队层面，将权限配置提交到 Git，确保所有成员共享一致的权限策略。
 
-## 相关章节
+## 关联章节
 
 - → [Claude Code 内置能力](./capabilities.md) — 命令、工具集、配置方式的完整参考
 - → [Claude Code 扩展机制](./extensions.md) — Skills、Subagent、Hook、MCP 等扩展体系

@@ -617,7 +617,7 @@ Claude Code 六层扩展体系虽然灵活，但使用不当会引入额外复�
 
 **忽略扩展兼容性**：同时使用 OMO Plugin 和 Claude Code Hook 时，没有检查两者的交互。例如 OMO 的 `PostAgentResponse` Hook 和 Claude Code 的 `PostToolUse` Shell Hook 可能修改同一个数据，导致覆盖。
 
-## 相关章节
+## 关联章节
 
 - → [Claude Code 内置能力](./capabilities.md) — 命令、工具集、配置方式的完整参考
 - → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法

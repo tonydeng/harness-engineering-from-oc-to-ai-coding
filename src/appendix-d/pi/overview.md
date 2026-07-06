@@ -367,7 +367,7 @@ Pi 支持在会话中通过 `/model` 命令实时切换 Provider，但不同 Pro
 
 切换 Provider 前确认目标 Provider 支持工具调用。使用 `registry.getModelsSupportingToolCalls()` 查询支持工具调用的模型列表。对于需要可靠工具调用的场景，固定使用 Anthropic 或 OpenAI 的模型，避免切换到工具支持不完善的 Provider。
 
-## 相关章节
+## 关联章节
 
 - ← [Pi Agent 概述与核心概念](overview.md) — 提供 Pi 的设计哲学和核心架构
 - → [CLI 命令与交互模式参考](./commands.md) — 学习 Pi 的运行模式和编辑器功能
