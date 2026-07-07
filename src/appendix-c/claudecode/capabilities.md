@@ -358,7 +358,7 @@ Claude Code 的自动压缩（Compaction）在上下文接近窗口上限时触�
 
 关键规则和约束应该放在 CLAUDE.md 中而非对话 prompt 中。CLAUDE.md 在每次请求时都会重新注入，不受压缩影响。对于需要跨整个会话保持的重要状态，使用 `/compact` 时附带自定义指令来保留关键信息，或者拆分为多个短会话。
 
-## 相关章节
+## 关联章节
 
 - ← [Claude Code 扩展机制](./extensions.md) — 详细讲解自定义命令和 Skills 系统
 - → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法

@@ -712,7 +712,7 @@ npm SDK（`createOpencodeClient`）和 CLI 方式都依赖 OpenCode Server 正�
 
 在 CI/CD 中并行运行多个 SDK Agent 时，如果都使用默认端口（4096），会发生端口冲突。`createOpencode()` 自动启动 Server 实例时会绑定端口，第二个实例启动失败。解决方案是为每个实例分配不同的端口（从环境变量或随机端口获取），或使用预启动的 Server 池（所有实例连接同一个 Server，用不同 Session 隔离任务）。
 
-## 相关章节
+## 关联章节
 
 - ← [OpenCode 内置能力](./capabilities.md) — 了解 OpenCode 的核心功能和能力
 - → [OpenCode 内置命令参考](./commands.md) — 详细了解每个命令的用法和参数

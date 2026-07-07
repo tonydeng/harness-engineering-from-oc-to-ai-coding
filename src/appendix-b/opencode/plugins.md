@@ -1060,7 +1060,7 @@ Hook 的 `params` 对象在 Pipeline 中会传递给后续的 Hook 和默认行�
 
 ---
 
-## 常见失败与陷阱
+## 常见错误与陷阱
 
 ### Hook 异常导致整个 Pipeline 中断
 
@@ -1100,9 +1100,7 @@ Plugin 使用 TypeScript 编写，在 OpenCode 启动时编译并加载。复杂
 
 ---
 
-
-
-## 相关章节
+## 关联章节
 
 - ← [OpenCode 内置能力](./capabilities.md) — 了解 OpenCode 的核心功能和能力
 - → [OpenCode 内置命令参考](./commands.md) — 详细了解每个命令的用法和参数

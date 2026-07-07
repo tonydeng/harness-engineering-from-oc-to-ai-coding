@@ -361,7 +361,7 @@ MCP 服务器分为本地（stdio）和远程（HTTP/WebSocket）两种模式。
 
 如果配置的 MCP 服务器启动失败或网络不可达，Agent 在每次工具调用时都会尝试连接并等待超时，导致响应延迟从毫秒级膨胀到秒级。症状是 Agent 行为正常但速度明显变慢，用户以为是模型响应慢，实际上是 MCP 连接超时在拖后腿。建议在启动 OpenCode 时检查所有 MCP 服务器的连接状态（`/plugin list` 或日志），确保每个启用的 MCP 服务器都能正常响应。
 
-## 相关章节
+## 关联章节
 
 - → [OpenCode 内置能力](./capabilities.md) — 命令、工具、自定义扩展的完整参考
 - → [Plugin 系统参考](./plugins.md) — Plugin API、Hook 点、安全实践

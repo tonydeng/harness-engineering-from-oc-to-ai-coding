@@ -664,7 +664,7 @@ test("security_audit registers tools", () => {
 
 ---
 
-## 相关章节
+## 关联章节
 
 - ← [Pi Agent 概述与核心概念](./overview.md) — Pi 的设计哲学和核心架构
 - → [Pi **Agent（智能体）** 扩展体系详解](./customization.md) — Extensions、Skills、Templates、Themes 完整参考

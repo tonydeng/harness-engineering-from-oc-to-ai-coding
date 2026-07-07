@@ -617,7 +617,7 @@ Pi 支持 `.gitignore` 风格的忽略文件（`SKILL.md.ignore`）来排除特�
 
 不要依赖多个 Extension 对同一事件的处理顺序。每个 Extension 的事件处理器应该独立工作，不假设自己是第一个或最后一个执行的。如果需要有序处理，考虑将多个逻辑合并到一个 Extension 中，用内部的优先级队列控制执行顺序。
 
-## 相关章节
+## 关联章节
 
 - ← [Pi Agent 概述与核心概念](./overview.md) — 提供 Pi 的设计哲学和核心架构
 - → [Pi **Agent（智能体）** SDK 与程序化集成](./sdk.md) — 学习 Pi 的程序化集成和 SDK 使用

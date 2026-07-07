@@ -666,7 +666,7 @@ Pi SDK 同进程嵌入的特性使得创建多个 Session 非常轻量，但每�
 
 如果需要在 SDK 和 CLI 之间共享 Session 状态，使用 `SessionManager.fileSystem(cwd)` 替代 `SessionManager.inMemory()`，将 Session 持久化到文件系统。CLI 的 `/import` 和 `/export` 命令也可以用于在两种模式间迁移 Session 数据。
 
-## 相关章节
+## 关联章节
 
 - ← [Pi Agent 概述与核心概念](./overview.md) — 提供 Pi 的设计哲学和核心架构
 - → [Pi **Agent（智能体）** 生态参考](./ecosystem.md) — 学习 Pi 的生态和集成场景

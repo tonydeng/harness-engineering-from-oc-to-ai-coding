@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# 测试
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 输出
+output/*.csv
+output/*.png
+output/*.jsonl
+output/*.gexf
+
+# 分析日志
+analysis_log.jsonl
+
+# 数据（不提交原始数据）
+data/raw/
+*.csv
+
+# IDE
+.vscode/
+.idea/
+
+# 临时文件
+*.tmp
+*.bak

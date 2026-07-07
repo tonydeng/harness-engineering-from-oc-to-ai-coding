@@ -363,7 +363,7 @@ Pi 的 Session 以 JSONL 格式存储在 `~/.pi/agent/sessions/` 目录中。当
 
 在 Dockerfile 中先复制 Extension 的 `package.json` 并运行 `npm install`，再复制 Extension 源码。或者将 Extension 的依赖打包到 Pi Package 中，通过 `pi packages install` 一键安装。使用 `npm install --omit=dev` 确保只安装生产依赖，减小镜像体积。
 
-## 相关章节
+## 关联章节
 
 - → [Pi **Agent（智能体）** 扩展体系详解](./customization.md) — 四层扩展体系详解
 - → [Pi Agent 概述](./overview.md) — 设计哲学和核心架构

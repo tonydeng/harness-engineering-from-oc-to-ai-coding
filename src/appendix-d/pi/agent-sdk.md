@@ -989,7 +989,7 @@ const result = await session.prompt("审查当前目录的代码");
 
 ---
 
-## 相关章节
+## 关联章节
 
 - → [Pi **Agent（智能体）** SDK 与程序化集成](./sdk.md) — SDK 基础参考与 Weather Agent 案例
 - → [Pi **Agent（智能体）** 架构设计与开发指南](./agent-architecture.md) — Extension API 和设计模式

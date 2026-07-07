@@ -437,7 +437,7 @@ Speckit 系列命令（`/speckit.clarify` → `/speckit.specify` → `/speckit.p
 
 `/speckit.tasks` 从设计产物（spec、plan）生成任务列表，但任务描述可能与实际代码结构不匹配。例如，任务要求"修改 UserService"，但代码中实际的文件名是 `user-service.ts` 或 `UserService.ts`。`/speckit.implement` 执行任务时会逐个匹配文件名，匹配失败会导致任务跳过或错误执行。建议在 `/speckit.tasks` 生成后先人工审核任务列表，确认文件路径和类名与实际代码一致。
 
-## 相关章节
+## 关联章节
 
 - ← [OpenCode 内置能力](./capabilities.md) — 了解 OpenCode 的核心功能和能力
 - → [OpenCode Plugin 系统参考](./plugins.md) — 了解 Plugin 系统的完整参考

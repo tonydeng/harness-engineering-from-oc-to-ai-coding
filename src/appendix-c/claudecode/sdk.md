@@ -593,7 +593,7 @@ Hook 脚本通过环境变量（`$TOOL_NAME`、`$TOOL_INPUT`、`$TOOL_OUTPUT`）
 
 Windows 环境中使用管道输入时，确保内容以 UTF-8 编码传递。PowerShell 中使用 `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` 设置输出编码，或者将 prompt 写入 UTF-8 编码的文件后用 `Get-Content` 读取。
 
-## 相关章节
+## 关联章节
 
 - ← [Claude **Agent（智能体）** SDK：编程式 Agent 开发](./agent-sdk.md) — `@anthropic-ai/claude-agent-sdk` 深入参考
 - → [Claude Code 生态参考](./ecosystem.md) — 社区扩展和最佳实践

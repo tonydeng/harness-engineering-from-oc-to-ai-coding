@@ -419,6 +419,8 @@ OpenCode: [扫描方法论文本，标记不规范引用，生成修正版本]
 
 4. **代码版本控制很重要**。AI 生成的代码应纳入 Git 管理，确保分析流程可追溯、可复现。
 
+5. **将分析流程模板化可以显著降低重复工作的成本**。当同一个研究团队反复执行类似的数据分析流程时，把 AGENTS.md 约束、假设检验封装、预注册审计和 p-hacking 检测沉淀为项目脚手架（如 `ai-ra-stat-template`），比每次从零配置更高效。模板化的核心价值不是代码复用，而是分析规范的复用——确保每次分析都遵循相同的假设验证流程和学术诚信约束。
+
 ## 常见反模式
 
 **先分析再验证假设条件**。许多研究者急于看到分析结果，跳过数据探索和假设检验环节，直接将原始数据交给 AI 要求"做所有分析"。AI 默认选择最容易实现的方法——对非正态数据用 Pearson 相关而非 Spearman，对分类变量用线性回归而非逻辑回归。正确的做法是先要求 AI 生成数据诊断报告（分布形态、缺失模式、变量类型），确认数据特征后再选择统计方法。
@@ -448,6 +450,109 @@ OpenCode: [扫描方法论文本，标记不规范引用，生成修正版本]
 **全新方法论和前沿统计技术不适合 AI 辅助**。AI 的训练数据截止于某个时间点，对于训练数据覆盖范围之外的统计方法（例如最近两年发表的新效应量指标或新检验方法），AI 要么不知道，要么生成错误的使用方式。例如如果你试图使用某个 2025 年才发表的修正偏差的自举方法，AI 很可能回退到传统的自举法而没有附加偏差修正步骤。在研究中使用前沿方法时，必须由研究者本人直接编写和验证核心代码。
 
 **需要深度领域知识解释分析结果的场景**。AI 可以计算任何你指定的统计量，但它不理解这些数字对特定研究领域的含义。例如在心理学研究中，Cohen's d 为 0.2 可能是一个值得讨论的小效应；在工程领域，同样的效应量可能被认为是可忽略的随机波动。AI 无法根据领域惯例判断一个发现是否"值得报告"，也无法识别数据中隐含的混淆变量——这些需要研究者多年的领域经验来识别和解释。
+
+## 进阶模板：可复现统计分析脚手架
+
+上述案例展示了 AI 辅助数据分析的基本流程。如果需要将这套方法沉淀为可复用的项目模板，可以进一步构建 `ai-ra-stat-template` 脚手架。以下是模板的核心设计。
+
+### 目录结构
+
+```
+ai-ra-stat-template/
+├── AGENTS.md              # 智能体约束（假设检验、p-hacking 防护、DOI 验证）
+├── pyproject.toml         # 项目元数据 + 依赖声明
+├── Makefile               # install / test / lint 一键命令
+├── prereg.md              # 预注册分析计划（YAML front matter + 正文）
+├── src/
+│   ├── config.py          # 配置加载（ast 安全提取，无 exec 副作用）
+│   ├── hypothesis_tester.py  # 假设检验封装（自动选方法 + 完整记录）
+│   ├── data_cleaner.py    # 数据清洗（缺失值、异常值、量表验证）
+│   ├── power_analysis.py  # 功效分析（Cohen's d、偏 η²、事后功效）
+│   ├── analyze.py         # 主入口（输出 analysis_log.jsonl）
+│   ├── prereg_audit.py    # 预注册 vs 实际执行的 set diff
+│   └── analysis_graph.py  # 分析依赖图（STUB，Phase 2 实现）
+├── tests/                 # pytest 测试（覆盖率 60%+）
+├── scripts/
+│   ├── explore.py         # 变量对自动枚举
+│   └── audit_smart.py     # p-hacking 模式检测
+└── output/                # 分析产出（.gitignore）
+```
+
+### 关键设计决策
+
+| 决策点 | 选择 | 理由 |
+|--------|------|------|
+| 正态性检验方法 | n<50 Shapiro-Wilk，n≥50 D'Agostino-Pearson | KS 检验在离散 Likert 数据上功效不足 |
+| 配置加载安全 | ast 提取变量名，禁止 exec/exec_module | 防止配置文件执行任意代码 |
+| 预注册审计 | YAML front matter + audit() 做 set diff | 比手工解析 Markdown 更可靠 |
+| 分析日志格式 | JSONL（每步一行） | 便于流式读取和增量追加 |
+| prompt_hash 追踪 | SHA-256 哈希每步 prompt | 检测迭代式 p-hacking |
+
+### AGENTS.md 新增约束
+
+模板的 AGENTS.md 在基础版本上增加了三条关键约束：
+
+```markdown
+## 假设检验前置验证
+
+执行任何参数检验前，必须先运行正态性检验：
+- n < 50: Shapiro-Wilk 检验
+- n ≥ 50: D'Agostino-Pearson 检验（Kolmogorov-Smirnov 在大样本上功效过高）
+
+若正态性被拒绝，自动切换非参数检验（Mann-Whitney U / Kruskal-Wallis / Spearman）。
+
+## p-hacking 防护
+
+1. **预注册**：分析计划写入 prereg.md，实际执行必须与预注册一致
+2. **完整记录**：每步分析写入 analysis_log.jsonl，包含方法、参数、p 值、prompt_hash
+3. **禁止迭代直到显著**：不得因 p > .05 而更换统计方法重新分析
+```
+
+### 预注册模板（prereg.md）
+
+```yaml
+---
+hypotheses:
+  - id: H1
+    description: "远程办公频率对工作满意度有正向影响"
+    iv: telework_freq
+    dv: job_satisfaction
+    method: independent_t_test
+  - id: H2
+    description: "沟通频率调节远程办公与满意度的关系"
+    iv: telework_freq
+    mediator: communication
+    dv: job_satisfaction
+    method: moderated_regression
+analysis_plan:
+  normality_check: true
+  homoscedasticity_check: true
+  multiple_comparison_correction: bonferroni
+---
+```
+
+`prereg_audit.py` 的 `audit()` 函数读取 YAML front matter，与 `analysis_log.jsonl` 做 set diff，输出三类结果：预注册但未执行、执行但未预注册、匹配项。
+
+### 使用方式
+
+```bash
+# 安装依赖
+make install-dev
+
+# 运行测试
+make test
+
+# 执行分析
+python -m src.analyze --config config.yaml --data survey.csv
+
+# 审计预注册一致性
+python -m src.prereg_audit --prereg prereg.md --log output/analysis_log.jsonl
+
+# 检测 p-hacking 模式
+python scripts/audit_smart.py --log output/analysis_log.jsonl
+```
+
+完整模板代码见 [examples/ai-ra-stat-template/](../../../examples/ai-ra-stat-template/)。
 
 ## 关联章节
 
