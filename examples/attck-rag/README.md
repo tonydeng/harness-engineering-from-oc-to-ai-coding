@@ -30,35 +30,38 @@ examples/attck-rag/
 │   ├── setup.py                           # 一键启动脚本（编译+启动 + 可选仅建库）
 │   ├── pom.xml                            # Maven 构建（Spring Boot 3.5.15 + Spring AI 1.1.8）
 │   └── src/main/
-        ├── java/com/scorpius/knowledge/attck/
-        │   ├── AttckKnowledgeApplication.java          # Spring Boot 启动类
-        │   ├── api/rest/
-        │   │   ├── QueryController.java                # REST 接口 /api/v1/attck/query
-        │   │   └── ApiResponse.java                    # 统一响应包装
-        │   ├── application/
-        │   │   ├── dto/
-        │   │   │   ├── QueryRequest.java               # 查询请求 DTO
-        │   │   │   └── QueryResponse.java              # 查询响应 DTO（含 SourceItem）
-        │   │   └── service/
-        │   │       ├── AttckQueryAppService.java       # 应用服务：分类 → 检索 → 生成
-        │   │       └── AttckRagProperties.java         # @ConfigurationProperties 配置绑定
-        │   ├── domain/
-        │   │   ├── model/
-        │   │   │   ├── AttckChunk.java                 # 知识块领域模型
-        │   │   │   └── QueryType.java                  # 查询类型枚举（EXACT/FACTUAL/ANALYSIS）
-        │   │   ├── repository/
-        │   │   │   └── AttckChunkRepository.java       # 仓储接口（全文检索契约）
-        │   │   └── service/
-        │   │       ├── QueryClassifierService.java     # 查询分类领域服务接口
-        │   │       └── HybridRetrieverService.java     # 混合检索领域服务接口
-        │   └── infrastructure/
-        │       ├── persistence/
-        │       │   └── JdbcAttckChunkRepository.java   # JDBC 实现：pgvector FTS5 全文检索
-        │       └── retrieval/
-        │           ├── VectorRetrievalService.java     # 混合检索：向量 + 全文 + RRF + 渐进披露
-        │           └── RuleQueryClassifier.java        # 规则分类器（TID 匹配 / 关键词判断）
-        └── resources/
-            └── application.yml            # Spring Boot 配置（PostgreSQL + Ollama）
+│       ├── java/com/scorpius/knowledge/attck/
+│       │   ├── AttckKnowledgeApplication.java          # Spring Boot 启动类
+│       │   ├── api/rest/
+│       │   │   ├── QueryController.java                # REST 接口 /api/v1/attck/query
+│       │   │   └── ApiResponse.java                    # 统一响应包装
+│       │   ├── application/
+│       │   │   ├── dto/
+│       │   │   │   ├── QueryRequest.java               # 查询请求 DTO
+│       │   │   │   └── QueryResponse.java              # 查询响应 DTO（含 SourceItem）
+│       │   │   └── service/
+│       │   │       ├── AttckQueryAppService.java       # 应用服务：分类 → 检索 → 生成
+│       │   │       └── AttckRagProperties.java         # @ConfigurationProperties 配置绑定
+│       │   ├── domain/
+│       │   │   ├── model/
+│       │   │   │   ├── AttckChunk.java                 # 知识块领域模型
+│       │   │   │   └── QueryType.java                  # 查询类型枚举（EXACT/FACTUAL/ANALYSIS）
+│       │   │   ├── repository/
+│       │   │   │   └── AttckChunkRepository.java       # 仓储接口（全文检索契约）
+│       │   │   └── service/
+│       │   │       ├── QueryClassifierService.java     # 查询分类领域服务接口
+│       │   │       └── HybridRetrieverService.java     # 混合检索领域服务接口
+│       │   └── infrastructure/
+│       │       ├── persistence/
+│       │       │   └── JdbcAttckChunkRepository.java   # JDBC 实现：pgvector FTS5 全文检索
+│       │       └── retrieval/
+│       │           ├── VectorRetrievalService.java     # 混合检索：向量 + 全文 + RRF + 渐进披露
+│       │           └── RuleQueryClassifier.java        # 规则分类器（TID 匹配 / 关键词判断）
+│       └── resources/
+│           └── application.yml            # Spring Boot 配置（PostgreSQL + Ollama）
+└── docs/                                 # 评估与事件记录（决策背景材料）
+    ├── tech-decision-zvec-evaluation.md  # Zvec 替换 sqlite-vec 技术决策报告（ADR）
+    └── context-overflow-incident.md      # 评估过程 GLM-5.2 上下文超限事件记录
 ```
 
 ## 前置条件
@@ -219,6 +222,20 @@ attck:
       over-retrieve-factor: 2
     source-path: /path/to/attck-knowledge/src
 ```
+
+## 评估文档
+
+`docs/` 目录存放本项目的技术决策记录与运行时事件记录，作为书籍案例的决策背景材料。
+
+| 文档 | 类型 | 摘要 |
+|------|------|------|
+| [tech-decision-zvec-evaluation.md](docs/tech-decision-zvec-evaluation.md) | ADR（架构决策记录） | 评估是否将 sqlite-vec 替换为阿里开源 Zvec 向量数据库。结论：**不替换**，采用方案 C（保持 sqlite-vec + 重构复用）。包含 4 方案对比、6 维度评分矩阵、10 项后续行动（P0-P3）。 |
+| [context-overflow-incident.md](docs/context-overflow-incident.md) | 事件记录 | 评估过程中 GLM-5.2 FP8 触发的上下文超限 400 错误（204,062 tokens 超过 200,000 上限）。包含根因分析、压缩策略缓解效果、教学价值分析。 |
+
+**阅读建议**：
+- 想了解"为什么用 sqlite-vec 而不是 Zvec"→ 读 `tech-decision-zvec-evaluation.md`
+- 想了解多 Agent 评估任务的上下文管理挑战 → 读 `context-overflow-incident.md`
+- 两份文档互为背景：事件记录是技术决策报告产出过程中的实际插曲
 
 ## 故障排除
 

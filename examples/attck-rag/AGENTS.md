@@ -58,6 +58,9 @@ examples/attck-rag/
         │           └── RuleQueryClassifier.java
         └── resources/
             └── application.yml
+└── docs/                     ← 评估与事件记录（决策背景材料，只读参考）
+    ├── tech-decision-zvec-evaluation.md  ← Zvec 替换 sqlite-vec 技术决策报告（ADR）
+    └── context-overflow-incident.md      ← 评估过程 GLM-5.2 上下文超限事件记录
 ```
 
 ## 运行命令
