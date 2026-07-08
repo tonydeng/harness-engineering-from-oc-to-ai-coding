@@ -587,118 +587,40 @@ echo "[DEBUG] Hook fired for $CLAUDE_TOOL_NAME" >> /tmp/hook-debug.log
 
 使用社区工具 `claude-code-hook-tester` 在 CI 中自动测试所有 Hooks：向每个 Hook 发送模拟 JSON 载荷，验证退出码和 JSON 输出合法性。Subagent 和 Plugin 配置可通过 `claude plugin validate ./my-plugin --strict` 验证结构正确性。
 
-## 相关章节
+
+
+## 常见反模式
+
+Claude Code 六层扩展体系虽然灵活，但使用不当会引入额外复杂度：
+
+**Layer Skip（跳过层次）**：越过低复杂度层次直接跳到高层次。例如遇到需要自定义行为时，跳过 CLAUDE.md（声明式规则）直接编写 Plugin（编程式扩展）。结果是一个简单的文件排除规则写了一整段 TypeScript 代码。正确路径是从最简方案开始：CLAUDE.md → Skills → MCP → Subagent → Hook → Plugin，逐层升级，每层满足需求了就不再往上。
+
+**配置碎片化**：将相关规则分散到多个 CLAUDE.md 文件中，没有层次结构。例如在 root CLAUDE.md 中写 API 规则，在 src/api/CLAUDE.md 中又写了一遍，当两个规则冲突时 Agent 行为不可预测。应遵循"父层通用、子层专精"原则：根目录放全局规则，子目录放该目录独有的增量规则。
+
+**MCP 服务器当作万能胶**：为每个小任务都启动一个 MCP 服务器。MCP 服务器的启动和维护开销远超直接使用内置工具。应区分：内置工具（Read/Write/Edit/Grep）能解决的不建 MCP；只有需要外部 API 或数据库访问时才引入 MCP 服务器。
+
+## 适用场景与限制
+
+**适用场景**：Claude Code 的六层扩展体系最适合**渐进式深度定制**。小团队从 CLAUDE.md 和 Skills 开始，随项目复杂度增长逐步引入 MCP 服务器和 Subagent，最后再考虑 Hook 和 Plugin。这种渐进式路径的学习曲线平缓，每个层次的引入都有明确的价值信号。
+
+**不适用场景**：如果项目需要开箱即用的完整扩展方案（例如内置的自动代码审查流水线），Claude Code 的六层体系需要从零搭建，不如 OMO 的 Plugin + Skill 体系来得直接。此外，需要跨团队标准化扩展配置的场景下，Claude Code 缺乏集中分发机制。
+
+**限制说明**：Claude Code 的扩展体系缺乏统一的调试和可视化工具。当六层扩展同时生效时，排查某条规则来自哪个层次需要逐层检查。此外，Hook 的执行性能不如 OMO 的进程内 Plugin——每次 Shell Hook 调用都会启动子进程，高频事件（如每次工具调用）的场景下性能影响明显。
+
+## 常见错误与陷阱
+
+**CLAUDE.md 位置错误**：把单个文件规则放在根 CLAUDE.md 中。Claude Code 支持目录级 CLAUDE.md，用于覆盖特定子目录的行为。常见错误是在根 CLAUDE.md 中用条件语句区分不同模块，这比目录级 CLAUDE.md 更难维护且更容易出错。
+
+**Skill 依赖关系未声明**：安装了依赖其他 Skill 的 Skill，但没有在 `dependencies` 字段中声明。例如 "code-review" Skill 依赖 "testing-standards" Skill 中的命名约定，当两个 Skill 独立加载时，code-review 可能引用到不存在的约束条件。
+
+**Hook 执行时序依赖**：注册了多个 Hook 依赖彼此的执行结果。例如 `PreToolUse` Hook 修改工具参数，`PostToolUse` Hook 期望 `PreToolUse` 已经修改了参数。如果 Hook 执行顺序不符合预期（注册顺序变更或异步问题），结果不可控。Hook 应该是幂等的——即使被多次调用或跳过，状态也应一致。
+
+**忽略扩展兼容性**：同时使用 OMO Plugin 和 Claude Code Hook 时，没有检查两者的交互。例如 OMO 的 `PostAgentResponse` Hook 和 Claude Code 的 `PostToolUse` Shell Hook 可能修改同一个数据，导致覆盖。
+
+## 关联章节
 
 - → [Claude Code 内置能力](./capabilities.md) — 命令、工具集、配置方式的完整参考
 - → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法
 - → [Claude Code 生态参考](./ecosystem.md) — 社区项目、最佳实践和集成工作流
 - → [OpenCode Plugin 系统参考](../../appendix-b/opencode/plugins.md) — OpenCode 插件系统对比参考
 - → [MCP 服务器](../../06-advanced/mcp-servers.md) — MCP 协议在 OpenCode 中的配置和实践
-
----
-
-## 读者视角
-
-### 适用读者角色
-- 入门开发者 — 需要快速上手 Claude Code 的扩展机制
-- 智能体开发工程师 — 需要设计、调试、进化 Claude Code 中的自定义 Agent 和 Subagent
-- 效率开发者 — 已有 AI 工具经验，想通过 Claude Code 提升 2x+ 效率
-- 技术负责人 — 需要评估 Claude Code 的技术可行性和团队级 **Harness Engineering（驾驭工程）** 体系
-- Skill作者 — 需要开发自定义 Skill 和 MCP 桥接，实现团队最佳实践复用
-
-### 典型使用场景
-- 需要配置项目级 CLAUDE.md 文件
-- 需要创建自定义 Skill 和 Subagent
-- 需要连接外部 MCP 服务器
-- 需要设置生命周期事件 Hook
-- 需要打包和分发插件
-
-### 使用示例
-```bash
-# 初始化项目，生成 CLAUDE.md
-claude /init
-
-# 编辑 CLAUDE.md 文件
-claude /memory
-
-# 创建自定义 Skill
-mkdir -p .claude/skills/my-skill
-cat > .claude/skills/my-skill/SKILL.md << 'EOF'
----
-name: my-skill
-description: 这个 Skill 做什么以及何时使用
-allowed-tools: Read Grep Bash
-disallowed-tools: Write Edit
-context: fork
-agent: Explore
----
-
-# 指令内容
-这里是 Skill 的核心指令...
-EOF
-
-# 添加 MCP 服务器
-claude mcp add --transport http notion https://mcp.notion.com/mcp
-
-# 配置 Hook
-claude /hooks
-
-# 打包插件
-claude plugin validate ./my-plugin --strict
-```
-
-### 工程化示例
-
-**配置顺序检查表：**
-
-1. **第1步：项目初始化**
-   ```bash
-   # 初始化项目，生成 CLAUDE.md
-   claude /init
-   ```
-
-2. **第2步：CLAUDE.md 配置**
-   ```markdown
-   # .claude/CLAUDE.md
-   # 项目简介和技术栈说明
-   # 代码风格和命名规范
-   # 测试和构建命令
-   # 常用路径和模块说明
-   # 不能做的事（约束条件）
-   ```
-
-3. **第3步：Skill 配置**
-   ```yaml
-   # .claude/skills/my-skill/SKILL.md
-   ---
-   name: my-skill
-   description: 这个 Skill 做什么以及何时使用
-   allowed-tools: Read Grep Bash
-   disallowed-tools: Write Edit
-   context: fork
-   agent: Explore
-   ---
-   
-   # 指令内容
-   这里是 Skill 的核心指令...
-   ```
-
-4. **第4步：MCP 服务器配置**
-   ```json
-   # .claude/settings.json
-   {
-     "mcpServers": {
-       "github": {
-         "command": "npx",
-         "args": ["-y", "@modelcontextprotocol/server-github"],
-         "env": {
-           "GITHUB_TOKEN": "ghp_..."
-         }
-       }
-     }
-   }
-   ```
-
-### 与前/后文章的衔接
-- ← [Claude Code 内置能力](./capabilities.md) — 命令、工具集、配置方式的完整参考
-- → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法

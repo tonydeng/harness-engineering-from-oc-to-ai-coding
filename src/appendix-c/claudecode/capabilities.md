@@ -45,8 +45,8 @@ Claude Code 内置工具集聚焦核心编码场景：**Read**（支持 PDF）�
 | `/terminal-setup` | 设置终端集成（Shell 集成、快捷键等） |
 
 
-→ 完整命令列表和详细用法见 [commands.md](./commands.md)。
-→ 扩展体系详解见 [plugins.md](./plugins.md)，涵盖 CLAUDE.md、Skills、MCP、Subagent、Hook、Plugin 六层架构。
+→ 完整命令列表和详细用法见 [Claude Code 命令参考](./commands.md)。
+→ 扩展体系详解见 [Claude Code 扩展机制参考](./plugins.md)，涵盖 CLAUDE.md、Skills、MCP、Subagent、Hook、Plugin 六层架构。
 → [Plugin 系统](../../appendix-b/opencode/plugins.md) 详细介绍了 OpenCode 的 Plugin/Skill/MCP 三层扩展架构。
 
 ### 命令使用示例
@@ -213,7 +213,7 @@ Claude Code 支持连接外部 MCP Server，通过 `.claude/settings.json` 配�
 
 与 OpenCode 的扩展体系相比，Claude Code 没有 Plugin 层（无法在 Agent 进程内注入运行时逻辑），也没有 Skill 市场（无法从社区安装可复用的指令包）。扩展能力集中在"指令配置 + 外部协议"两个维度。
 
-→ 扩展体系详解见 [plugins.md](./plugins.md)，涵盖 CLAUDE.md、Skills、MCP、Subagent、Hook、Plugin 六层架构。
+→ 扩展体系详解见 [Claude Code 扩展机制参考](./plugins.md)，涵盖 CLAUDE.md、Skills、MCP、Subagent、Hook、Plugin 六层架构。
 → [Plugin 系统](../../appendix-b/opencode/plugins.md) 详细介绍了 OpenCode 的 Plugin/Skill/MCP 三层扩展架构。
 
 ## 生态与社区
@@ -271,8 +271,8 @@ Claude Code 的权限提示虽然安全，但频繁弹出会打断工作流。�
 > → [命令参考](./commands.md) — Claude Code 全部命令的详细用法
 > → [扩展机制参考](./extensions.md) — 六层扩展体系完整参考（CLAUDE.md、Skills、MCP、Subagent、Hook、Plugin）
 > → [生态参考](./ecosystem.md) — 社区生态和最佳实践
-> → [Agent 设计指南](./agent-architecture.md) — 自定义 Agent 与 Subagent 的从入门到生产完整教程
-> → [Agent SDK 编程参考](./agent-sdk.md) — 通过 `@anthropic-ai/claude-agent-sdk` 编程式驱动 Agent
+> → [Claude Code **Agent（智能体）** 设计与开发指南](./agent-architecture.md) — 自定义 Agent 与 Subagent 的从入门到生产完整教程
+> → [Claude **Agent（智能体）** SDK：编程式 Agent 开发](./agent-sdk.md) — 通过 `@anthropic-ai/claude-agent-sdk` 编程式驱动 Agent
 > → [OpenCode 内置能力](../../appendix-b/opencode/capabilities.md) — 对应功能的对比参考
 > → [核心概念](../../02-core-concepts/) — 设计哲学深入对比
 
@@ -296,84 +296,69 @@ Claude Code 的权限提示虽然安全，但频繁弹出会打断工作流。�
 
 ---
 
-## 读者视角
 
-### 适用读者角色
-- 入门开发者 — 需要快速上手 Claude Code，了解其内置命令和工具集
-- 智能体开发工程师 — 需要设计、调试、进化 Claude Code 中的自定义 Agent 和 Subagent
-- 效率开发者 — 已有 AI 工具经验，想通过 Claude Code 提升 2x+ 效率
-- 技术负责人 — 需要评估 Claude Code 的技术可行性和团队级 **Harness Engineering（驾驭工程）** 体系
-- Skill作者 — 需要开发自定义 Skill 和 MCP 桥接，实现团队最佳实践复用
 
-### 典型使用场景
-- 新项目首次使用 Claude Code 时初始化配置
-- 需要快速上手 Claude Code 的内置命令和工具集
-- 需要设计和实现自定义 Agent 和 Subagent
-- 需要评估 Claude Code 是否适合团队需求
-- 需要开发可复用的 Skill 和 MCP 服务器
+## 常见反模式
 
-### 使用示例
-```bash
-# 初始化新项目
-claude /init
+### 只用 Claude Code 的默认工具集而不探索扩展能力
 
-# 查看当前会话 Token 使用情况
-claude /cost
+许多开发者初次使用 Claude Code 时只停留在内置的 Read/Write/Edit/Bash/Grep/Glob 工具上，从不配置 MCP 服务器或创建自定义命令。Claude Code 的真正价值不在于它内置了什么，而在于它能连接什么。一个没有配置 GitHub MCP Server 的 Claude Code，无法直接操作 PR 和 Issue；一个没有连接数据库 MCP Server 的 Claude Code，只能通过 Bash 执行 `psql` 命令来查询数据，既不安全也不高效。
 
-# 诊断环境问题
-claude /doctor
+在开始正式使用前，花 10 分钟配置你最常用的 MCP 服务器（GitHub、文件系统、数据库），并为团队的高频操作创建自定义命令。这一步投入能将后续的效率提升放大数倍。
 
-# 切换到特定模型
-claude /model claude-sonnet-4-20250514
+### 在 CLAUDE.md 中堆砌冗余规则
 
-# 进入规划模式（只读分析）
-claude /plan
-```
+另一个常见反模式是把 CLAUDE.md 写成"百科全书"，包含 Claude 本身就能推断的规则（比如"使用 TypeScript"），或者过于详细的 API 文档。过长的 CLAUDE.md 会消耗宝贵的上下文窗口，导致后续对话中 Claude 对项目规则的遵循率下降，这被称为 "lost in the middle" 效应。
 
-### 工程化示例
+CLAUDE.md 应聚焦于 Claude 无法从代码推断的内容：构建命令、环境怪异之处、团队特有的架构决策、常见陷阱。保持在 200 行以内，把详细的 API 文档改为链接引用。定期审查和修剪 CLAUDE.md，删除不再适用的规则。
 
-**配置顺序检查表：**
+### 混淆 acceptEdits 和 bypassPermissions 的适用场景
 
-1. **第1步：项目初始化**
-   ```bash
-   # 初始化项目，生成 CLAUDE.md
-   claude /init
-   ```
+有些开发者为了减少交互确认，直接使用 `bypassPermissions` 模式，即使他们的 Agent 需要执行写入操作。`bypassPermissions` 意味着 Agent 可以不经确认执行任何操作，包括删除文件、执行任意 Shell 命令、修改系统配置。在团队共享的项目中，一个人配置的宽松权限可能影响整个团队的安全边界。
 
-2. **第2步：权限配置**
-   ```json
-   // .claude/settings.json
-   {
-     "permissions": {
-       "allow": [
-         "Bash(npm test)",
-         "Bash(npm run build)",
-         "Write(src/**)"
-       ],
-       "deny": [
-         "Bash(rm -rf *)",
-         "Write(.env*)"
-       ]
-     }
-   }
-   ```
+正确做法是根据任务类型选择最小权限模式：只读分析用 `plan`，常规开发用 `acceptEdits`，只有在严格隔离的 CI/CD 沙箱环境中才考虑 `bypassPermissions`。使用 `--permission-mode` 标志或 `/permissions` 命令配置白名单，把常用的构建和测试命令加入 allow 列表。
 
-3. **第3步：MCP 服务器配置**
-   ```json
-   // .claude/settings.json
-   {
-     "mcpServers": {
-       "github": {
-         "command": "npx",
-         "args": ["-y", "@modelcontextprotocol/server-github"],
-         "env": {
-           "GITHUB_TOKEN": "ghp_..."
-         }
-       }
-     }
-   }
-   ```
+## 适用场景与限制
 
-### 与前/后文章的衔接
+### 仅支持 Claude 模型族
+
+Claude Code 最显著的限制是只支持 Anthropic 的 Claude 模型系列（Sonnet、Opus、Haiku）。如果你的团队已经在使用 GPT-4o、Gemini 或其他模型，Claude Code 无法直接切换。这意味着你在不同项目中可能需要维护多套 AI 编程工具的配置，增加了团队的工具链复杂度。
+
+对于需要多模型灵活切换的场景，OpenCode 提供了更好的支持。它内置了 75+ LLM 供应商的集成，可以在同一会话中按需切换模型。如果你的团队有混合模型需求，建议评估 OpenCode 作为替代方案。
+
+### 缺乏代码级扩展 API
+
+Claude Code 的扩展全部通过配置文件（CLAUDE.md、Skills JSON、Hook Shell 脚本）和外部进程（MCP 服务器）实现，没有类似 OpenCode `definePlugin` 的 TypeScript 回调 API。这意味着你无法在 Agent 进程内部拦截和修改任意行为——例如，你不能像 OpenCode 那样注册一个 Hook 在每次工具调用前注入自定义验证逻辑。
+
+如果你需要深度定制 Agent 行为（比如实现复杂的审批流、自定义 Agent 编排），Claude Code 的配置驱动方式可能不够灵活。此时可以考虑使用 Agent SDK 进行编程式集成，或者迁移到扩展体系更丰富的 OpenCode。
+
+### 工具集相对精简
+
+Claude Code 内置工具集只有 7 个核心工具（Read、Write、Edit、Bash、Grep、Glob、WebFetch），没有 AST-grep、LSP、CodeGraph 等代码智能工具。对于需要精确代码重构、跨文件引用分析、AST 级别操作的场景，纯靠内置工具的 LLM 推理能力可能不够精确。
+
+弥补方式是通过 MCP 服务器接入外部工具，或者使用 Agent SDK 的 `tool()` API 创建自定义工具。但这些都需要额外的配置和开发工作，不如 OpenCode 的开箱即用体验。
+
+## 常见失败与陷阱
+
+### /init 生成的 CLAUDE.md 质量参差不齐
+
+执行 `/init` 后 Claude Code 会自动生成 CLAUDE.md 文件，但生成质量取决于项目结构的清晰度和 Claude 的推断能力。对于技术栈不常见、目录结构不规范的项目，自动生成的 CLAUDE.md 可能包含错误的构建命令或遗漏关键规则。
+
+不要盲目信任 `/init` 的输出。生成后必须人工审查：验证构建命令是否正确执行，检查是否有遗漏的环境变量要求，确认架构决策是否与团队约定一致。将审查后的 CLAUDE.md 提交到 Git，确保团队成员获得一致的行为。
+
+### MCP 服务器连接失败时的静默降级
+
+Claude Code 在 MCP 服务器连接失败时不会中断会话，而是静默降级到不包含该工具的工作模式。这意味着你可能以为 Agent 有 GitHub 集成能力，实际上 MCP 服务器早已断开，Agent 在每次尝试调用时都失败但没有明确报错。
+
+定期运行 `/mcp` 检查服务器连接状态。在 CI/CD 环境中，建议在会话启动时验证关键 MCP 服务器的可用性。对于生产级工作流，可以在 CLAUDE.md 中添加"如果 GitHub MCP 不可用，请明确告知用户"的指令，让 Claude 主动报告工具缺失。
+
+### 上下文压缩导致早期指令丢失
+
+Claude Code 的自动压缩（Compaction）在上下文接近窗口上限时触发，它会对较早的对话历史进行摘要。这意味着你在会话早期给出的详细指令可能在压缩后被简化或丢失，Agent 的行为在长会话中可能偏离预期。
+
+关键规则和约束应该放在 CLAUDE.md 中而非对话 prompt 中。CLAUDE.md 在每次请求时都会重新注入，不受压缩影响。对于需要跨整个会话保持的重要状态，使用 `/compact` 时附带自定义指令来保留关键信息，或者拆分为多个短会话。
+
+## 关联章节
+
 - ← [Claude Code 扩展机制](./extensions.md) — 详细讲解自定义命令和 Skills 系统
 - → [Claude Code 命令参考](./commands.md) — 内置命令和捆绑 Skill 的详细用法

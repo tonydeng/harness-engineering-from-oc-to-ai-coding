@@ -1,5 +1,7 @@
 # 第6章：高级话题 — 深入 **Harness Engineering（驾驭工程）** 的深层能力
 
+> **适合读者**: 效率追求者, Agent工程师(AE), 技术负责人
+
 > 本章是全书最深的技术章节，涵盖上下文优化、安全加固、可观测性和生态演进等进阶主题，面向追求极致的 Power User。
 >
 > ⏱ 本章总阅读时间约 120 分钟，可按子主题跳转。
@@ -13,7 +15,8 @@
 如果你是 **Power User**，建议按顺序阅读四个子主题，从核心扩展 → 上下文与记忆 → 安全与沙箱 → 运维与演进，层层递进。如果只想解决特定问题，直接跳转到对应子主题：
 
 - **"响应太慢 / Token 太贵"** → 核心扩展的[性能调优](context/performance-tuning.md) + 上下文与记忆全部 6 篇文章
-- **"怎么接入外部工具 / 自定义 Agent"** → 核心扩展的 [MCP 服务器](mcp-servers.md) 和 [自定义 **Agent（智能体）**](custom-agents.md)
+- **"怎么接入外部工具 / 自定义 Agent"** → 核心扩展的 [MCP 服务器](mcp-servers.md)、[自定义 **Agent（智能体）**](custom-agents.md) 和 [slim 架构深度解析](opencode-plugin-slim-deep-dive.md)
+- **"我想自建一个 Plugin，从哪开始"** → [slim 架构深度解析](opencode-plugin-slim-deep-dive.md) 以 slim 为例手把手带你从设计到实现
 - **"Agent 乱执行危险操作"** → 安全与沙箱全部 3 篇文章
 - **"我想理解 Agent 内部发生了什么"** → 运维与演进的 [可观测性](observability.md)
 - **"OpenCode 未来会有什么新功能"** → [Feature Flags 路线图](feature-flags.md)
@@ -34,6 +37,7 @@
 |------|------|
 | [MCP 服务器](mcp-servers.md) | 模型上下文协议的完整实现：服务器开发、工具注册和安全控制 |
 | [自定义 Agent](custom-agents.md) | 基于 OpenCode Agent SDK 开发自定义 Agent 的路由、记忆和工具链 |
+| [slim 架构深度解析](opencode-plugin-slim-deep-dive.md) | 以 slim 为例深入分析 Plugin 架构设计，从理解到自建 |
 | [性能调优](context/performance-tuning.md) | Token 消耗分析、并发策略、缓存优化和延迟瓶颈排查 |
 
 ### 上下文与记忆 (**Context（上下文）** & Memory)

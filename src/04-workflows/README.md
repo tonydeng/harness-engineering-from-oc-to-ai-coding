@@ -1,5 +1,7 @@
 # 第4章：工作流实战 — 让 **Agent（智能体）** 为你高效运转
 
+> **适合读者**: 效率追求者, 技术负责人, Agent工程师(AE)
+
 > 本章从概念走向实战，学习和掌握 OpenCode 提供的多种工作流模式，让 AI Agent 真正成为你的高效协作伙伴。
 >
 > 本章部分工作流模式（Team Mode、自定义工作流）需要 OMO v4.0+，具体依赖见各篇文章开头标注。
@@ -27,6 +29,7 @@
 | [自定义工作流](custom-workflows.md) | 使用 Workflow DSL 定义自定义流程、门禁和回滚逻辑 |
 | [Agent 派生模式](agent-derivation.md) | 从父 Agent 动态生成子 Agent 处理子任务的设计模式 |
 | [Teams 并行 Agent 协作](teams-collaboration.md) | 同一进程内多 Agent 实例的并行协作机制与通信协议 |
+| [oh-my-opencode-slim：轻量级 Agent 编排方案](slim-alternative.md) | 轻量级 Agent 编排方案：Hub-and-Spoke 架构，预设驱动，$30 预算控制 |
 
 ## 工作流模式统一选择矩阵
 
