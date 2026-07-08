@@ -459,75 +459,140 @@ OpenCode: [扫描方法论文本，标记不规范引用，生成修正版本]
 
 ```
 ai-ra-stat-template/
-├── AGENTS.md              # 智能体约束（假设检验、p-hacking 防护、DOI 验证）
-├── pyproject.toml         # 项目元数据 + 依赖声明
-├── Makefile               # install / test / lint 一键命令
-├── prereg.md              # 预注册分析计划（YAML front matter + 正文）
+├── AGENTS.md              # OpenCode 智能体配置
+├── pyproject.toml         # 项目配置和依赖
+├── requirements.txt       # 依赖清单
+├── Makefile               # 构建自动化
+├── prereg.md              # 预注册分析计划
+├── config.yaml            # 运行配置（覆盖默认值）
+├── style_guide.md         # 图表视觉规范
+├── opencode.json          # OpenCode 配置
 ├── src/
-│   ├── config.py          # 配置加载（ast 安全提取，无 exec 副作用）
+│   ├── __init__.py        # 包初始化
+│   ├── config.py          # 配置管理（yaml.safe_load + dataclass 字段过滤）
 │   ├── hypothesis_tester.py  # 假设检验封装（自动选方法 + 完整记录）
 │   ├── data_cleaner.py    # 数据清洗（缺失值、异常值、量表验证）
 │   ├── power_analysis.py  # 功效分析（Cohen's d、偏 η²、事后功效）
-│   ├── analyze.py         # 主入口（输出 analysis_log.jsonl）
-│   ├── prereg_audit.py    # 预注册 vs 实际执行的 set diff
-│   └── analysis_graph.py  # 分析依赖图（STUB，Phase 2 实现）
-├── tests/                 # pytest 测试（覆盖率 60%+）
+│   ├── analyze.py         # 主分析入口
+│   ├── prereg_audit.py    # 预注册审计
+│   └── analysis_graph.py  # 分析流程图谱（STUB，骨架实现）
+├── tests/                 # 单元测试（7 文件，覆盖率 60%+）
+│   ├── test_config.py
+│   ├── test_hypothesis_tester.py
+│   ├── test_data_cleaner.py
+│   ├── test_power_analysis.py
+│   ├── test_prereg_audit.py
+│   ├── test_analyze.py
+│   └── test_scripts.py
 ├── scripts/
-│   ├── explore.py         # 变量对自动枚举
-│   └── audit_smart.py     # p-hacking 模式检测
-└── output/                # 分析产出（.gitignore）
+│   ├── run.py             # 跨平台任务运行器（Windows 友好）
+│   ├── generate_sample_data.py  # 合成数据生成器
+│   ├── download_data.py   # 互联网数据下载
+│   ├── explore.py         # 探索性分析
+│   └── audit_smart.py     # 智能审计
+├── data/                  # 数据目录（不提交）
+│   └── survey_results.csv # 样例数据（合成）
+└── output/                # 分析输出（不提交）
 ```
 
 ### 关键设计决策
 
-| 决策点 | 选择 | 理由 |
-|--------|------|------|
-| 正态性检验方法 | n<50 Shapiro-Wilk，n≥50 D'Agostino-Pearson | KS 检验在离散 Likert 数据上功效不足 |
-| 配置加载安全 | ast 提取变量名，禁止 exec/exec_module | 防止配置文件执行任意代码 |
+| 决策 | 选择 | 原因 |
+|------|------|------|
+| 正态性检验（n≥50） | D'Agostino-Pearson | KS 不适用于离散 Likert 数据 |
+| 配置加载（`load_config`） | YAML `safe_load` + dataclass 字段过滤 | 文件缺失返回默认值，未知字段自动忽略，避免执行任意代码 |
+| 配置键提取（`extract_config_keys`） | `ast` 解析 Python 配置文件 | 仅提取变量名不执行代码（与 `load_config` 流程独立） |
+| 调节效应分析（H3） | 分层回归 + 交互项 | 中心化后分两步：主效应 → 加交互项，检查 ΔR² |
 | 预注册审计 | YAML front matter + audit() 做 set diff | 比手工解析 Markdown 更可靠 |
-| 分析日志格式 | JSONL（每步一行） | 便于流式读取和增量追加 |
+| 分析日志 | JSONL 格式 | 追加写入，流式解析 |
 | prompt_hash 追踪 | SHA-256 哈希每步 prompt | 检测迭代式 p-hacking |
+| 依赖管理 | pyproject.toml + requirements.txt | 兼容性和可复现性 |
+| 数据生成 | 合成数据（joint normal） | 避免真实数据隐私问题，可控的效应量 |
 
 ### AGENTS.md 新增约束
 
-模板的 AGENTS.md 在基础版本上增加了三条关键约束：
+模板的 AGENTS.md 在基础版本上大幅扩展，涵盖统计严谨性、学术诚信和 OpenCode 机制对齐三大类约束：
 
 ```markdown
+## 统计方法选择指南
+
+根据数据特征自动选择检验方法：
+- 比较两组：正态+方差齐 → 独立样本 t，方差不齐 → Welch t，非正态 → Mann-Whitney U
+- 比较多组：正态 → 单因素 ANOVA，非正态 → Kruskal-Wallis
+- 关联分析：正态 → Pearson，非正态 → Spearman
+
+## 正态性检验方法选择
+
+- n < 50: Shapiro-Wilk
+- n ≥ 50: D'Agostino-Pearson
+- n ≥ 200: Q-Q 图辅助判断
+- 禁止使用 Kolmogorov-Smirnov 检验
+
 ## 假设检验前置验证
 
-执行任何参数检验前，必须先运行正态性检验：
-- n < 50: Shapiro-Wilk 检验
-- n ≥ 50: D'Agostino-Pearson 检验（Kolmogorov-Smirnov 在大样本上功效过高）
-
-若正态性被拒绝，自动切换非参数检验（Mann-Whitney U / Kruskal-Wallis / Spearman）。
+执行任何参数检验前，必须完成 4 步：正态性检验 → 方差齐性检验（Levene）→ 根据结果选择检验方法 → 记录到 analysis_log.jsonl
 
 ## p-hacking 防护
 
 1. **预注册**：分析计划写入 prereg.md，实际执行必须与预注册一致
 2. **完整记录**：每步分析写入 analysis_log.jsonl，包含方法、参数、p 值、prompt_hash
 3. **禁止迭代直到显著**：不得因 p > .05 而更换统计方法重新分析
+4. **事后分析标记**：未预注册的额外分析必须标记为"探索性分析"
+
+## 学术诚信约束
+
+- 引用验证：DOI 通过 requests.head 访问 doi.org 验证
+- 禁止虚构样本量、p 值或效应量
+- 数据溯源：所有数据必须有明确来源
+- 版本锁定 + 可复现声明（random_state=42）
 ```
+
+此外，AGENTS.md 还包含 OpenCode 机制对齐（角色分层、任务委派、失败处理、质量门禁、语言规定）和 Skill 系统推荐章节。
 
 ### 预注册模板（prereg.md）
 
 ```yaml
 ---
+title: "远程办公效率研究 — 预注册分析计划"
+authors: ["研究团队"]
+registration_date: "2025-01-15"
 hypotheses:
   - id: H1
-    description: "远程办公频率对工作满意度有正向影响"
-    iv: telework_freq
-    dv: job_satisfaction
-    method: independent_t_test
+    description: "远程办公组的 productivity 显著高于现场办公组"
+    method: "独立样本 t 检验（或 Welch t / Mann-Whitney U）"
+    iv: "remote"
+    dv: "productivity"
   - id: H2
-    description: "沟通频率调节远程办公与满意度的关系"
-    iv: telework_freq
-    mediator: communication
-    dv: job_satisfaction
-    method: moderated_regression
+    description: "工作满意度对生产力有显著正向预测作用"
+    method: "多元线性回归"
+    iv: "satisfaction, experience, flexibility"
+    dv: "productivity"
+  - id: H3
+    description: "flexibility 调节 satisfaction 对 productivity 的影响"
+    method: "分层回归 + 交互项"
+    iv: "satisfaction × flexibility"
+    dv: "productivity"
+exclusions:
+  - "缺失值 > 30% 的样本排除"
+  - "IQR 方法检测到的异常值排除"
+variables:
+  continuous: ["productivity", "satisfaction", "experience", "flexibility", "autonomy"]
+  categorical: ["department", "remote"]
 analysis_plan:
-  normality_check: true
-  homoscedasticity_check: true
-  multiple_comparison_correction: bonferroni
+  h1:
+    type: "t-test"
+    variables: ["productivity", "remote"]
+    assumptions: ["normality", "homoscedasticity"]
+  h2:
+    type: "regression"
+    dependent: "productivity"
+    independents: ["experience", "satisfaction", "flexibility"]
+  h3:
+    type: "moderation"
+    dependent: "productivity"
+    moderator: "autonomy"
+    independents: ["satisfaction"]
+analysis_log: "analysis_log.jsonl"
 ---
 ```
 
@@ -537,19 +602,24 @@ analysis_plan:
 
 ```bash
 # 安装依赖
-make install-dev
+pip install -r requirements.txt
 
-# 运行测试
-make test
+# 运行测试（跨平台）
+make test                                    # Linux/macOS
+python scripts/run.py test                   # Windows
+python -m pytest tests/ -v --tb=short        # 跨平台通用
 
-# 执行分析
-python -m src.analyze --config config.yaml --data survey.csv
+# 生成样例数据（首次运行必须）
+python scripts/generate_sample_data.py
+
+# 执行分析（数据路径从 config.yaml 读取）
+python -m src.analyze
 
 # 审计预注册一致性
-python -m src.prereg_audit --prereg prereg.md --log output/analysis_log.jsonl
+python -m src.prereg_audit --prereg prereg.md --log analysis_log.jsonl
 
-# 检测 p-hacking 模式
-python scripts/audit_smart.py --log output/analysis_log.jsonl
+# 检测 p-hacking 模式（位置参数，非 --log）
+python scripts/audit_smart.py analysis_log.jsonl
 ```
 
 完整模板代码见 [examples/ai-ra-stat-template/](../../../examples/ai-ra-stat-template/)。
