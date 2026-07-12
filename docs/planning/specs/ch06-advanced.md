@@ -6,7 +6,7 @@
 
 **章节核心主题**：深入底层机制——扩展、定制和优化 AI 编程工作流。
 
-> **章节规模**：10 篇主文章 + 5 篇子文章（共 15 篇内容文件 + README）。**这是全书篇幅最大（约 10000 行）、内容最深的一章。**
+> **章节规模**：11 篇主文章 + 5 篇子文章（共 16 篇内容文件 + README）。**这是全书篇幅最大（约 10000 行）、内容最深的一章。**
 
 ### 实际交付 vs 规划对比
 
@@ -1042,6 +1042,87 @@
 - **测试工程师需求（P0）**：验证所有外部链接（GitHub 仓库/arXiv 论文/官方文档）可访问且指向正确内容。所有配置示例需标注最低版本要求（OpenCode v1.15+、Claude Code v2.1.128+、Pi Agent v0.3+）。价格数据的截至日期需显式声明。
 - **后端架构师需求**：验证 Anthropic/OpenAI/Gemini/DeepSeek Provider 缓存定价模拟的基准单位（per 1M tokens）与实际 API 计费一致。Cross-tool 对比表在"本地模型"场景下的分析是否遗漏了 vLLM/SGLang 等自托管方案的缓存能力。
 - **渗透测试员需求**：各工具配置示例中是否存在安全风险（例如在示例代码中暴露 API Key、在公开文档中提及内部环境变量名）。
+
+---
+
+### Article 6.14: 记忆 MCP 模式：Mem0 + Cognee 双 MCP 方案（P0 — 跨会话记忆）
+- **阅读时间**：20 min
+- **学习目标**：
+  - 理解无持久化记忆的三个痛点（重复加载 / 重复提问 / 协作记忆断层）
+  - 掌握三层记忆架构（Episodic / Semantic / Procedural）及其存储引擎选型
+  - 理解六大记忆系统横评（Mem0 / Cognee / Zep / Letta / Mneme / 腾讯）的关键差异
+  - 掌握 Mem0 + Cognee 双 MCP 方案的分工与配置
+  - 理解异步抽取管线和多因子加权检索（Hit@1 0.275→0.55）
+- **前置知识**：Article 6.7（记忆系统设计——插件选型基础），Article 6.1（MCP 服务器配置）
+- **源材料映射**：`docs/planning/specs/agent-handoff-memory-spec.md`（记忆系统设计规格）+ Mem0/Cognee 官方文档 + 元宝记忆横评
+- **优先级**：P0（已完成）
+
+#### 大纲
+1. 无持久化记忆的三个痛点
+   - 痛点一：重复加载项目结构（70K Token 反复加载）
+   - 痛点二：重复提问需求（用户偏好、架构决策丢失）
+   - 痛点三：协作记忆断层（Sisyphus→Oracle 探索过程丢弃）
+   - 关键反差：被动上下文 100% vs 主动工具 44%
+2. 三层记忆架构
+   - Episodic（情景）：会话事件 + 时间索引 → Mem0
+   - Semantic（语义）：实体关系 + 知识图谱 → Cognee
+   - Procedural（程序）：验证成功的工作流步骤 → JSON 文档
+3. 六大记忆系统横评
+   - Mem0（Apache-2.0，向量+fact，LongMemEval 94.8%）
+   - Cognee（Apache-2.0，ECL 图+向量，codebase-aware）
+   - Zep/Graphiti（Apache-2.0，双时间轴图谱，需 Neo4j，63.8%）
+   - Letta/MemGPT（Apache-2.0，OS 分层自管，方向不符）
+   - Mneme（核心闭源，14 种认知类型，不推荐）
+   - 腾讯 TencentDB-Agent-Memory（MIT，L0-L3 四层，无原生 MCP）
+4. Mem0 + Cognee 双 MCP 方案
+   - 分工：Mem0 管 Episodic，Cognee 管 Semantic
+   - 配置：`.opencode/opencode.json` 双 MCP 服务器（mem0 remote + cognee local）
+   - 白名单收敛：17 → 6 工具（三道防线：规则路由 / 白名单 / 预检）
+5. 异步抽取管线
+   - 四步流水线：事件收集 → 批处理抽取 → 向量化写入 → 图谱构建
+   - Mermaid flowchart TB 图（Agent → Hook → Queue → Worker → Mem0/Cognee）
+6. 多因子加权检索与关键坑
+   - 公式：score = 0.45×vector + 0.25×keyword + 0.20×freshness + 0.10×importance
+   - 效果：Hit@1 从 0.275 提升到 0.55
+   - 三个关键坑：Cognee cognify 门槛 / Mem0 auto-dream 时机 / 向量维度不匹配
+7. 常见反模式
+   - 用单一存储覆盖三层记忆（向量库不能做知识图谱）
+   - 同步抽取阻塞会话（必须异步 worker）
+   - 忽略 importance 衰减（旧记忆永不过期导致噪声）
+
+#### 核心概念
+- **记忆加载必须被动触发**：与 Handoff 同理，主动工具使用率仅 44%，记忆路由必须写入 AGENTS.md 钉死
+- **Mem0 和 Cognee 是互补而非竞争**：Mem0 管"发生了什么"（fact 扁平），Cognee 管"代码长什么样"（图谱关系）
+- **异步抽取是必须的**：同步抽取会阻塞会话，必须用 worker 队列异步处理
+
+#### 代码/配置示例
+- `.opencode/opencode.json` 双 MCP 服务器配置（jsonc 格式，mem0 remote + cognee local）
+- 多因子加权检索公式
+- 异步抽取管线 Mermaid flowchart TB 图
+
+#### Mermaid 图表
+- 异步抽取管线数据流图（flowchart TB，含 Agent / Hook / Queue / Worker / Mem0 / Cognee 节点，颜色：Agent=#4A90D9 / Workflow=#FF9F43 / MCP=#A66CFF）
+
+#### 关联章节
+- ← Article 6.7（记忆系统设计——本文是其补充篇，前者讲插件选型，本文讲 MCP 服务器组合模式）
+- ← Article 6.4（上下文压缩与 Token 预算——记忆是压缩的持久化后端）
+- → Article 6.5（上下文注入与检索——多因子检索与 Context-RAG 的关系）
+- → Article 4.7（Handoff 架构——跨会话交接与记忆的集成）
+
+#### 验证标准
+- [ ] 文章 ≥ 200 行有效内容
+- [ ] 包含三个痛点的完整描述（含 100% vs 44% 数据）
+- [ ] 包含三层记忆架构表
+- [ ] 包含六大系统横评表
+- [ ] 包含双 MCP 配置示例（jsonc）
+- [ ] 包含异步抽取管线 Mermaid 图
+- [ ] 包含多因子检索公式（Hit@1 0.275→0.55）
+- [ ] 包含至少 3 个反模式
+
+**创作辅助**:
+- 思维框架：调查先行（从元宝记忆横评数据出发）
+- 人物视角：Karpathy（三层记忆架构类比人类认知科学）
+- 理由：Mem0+Cognee 双 MCP 是跨会话记忆的生产级方案
 
 ---
 

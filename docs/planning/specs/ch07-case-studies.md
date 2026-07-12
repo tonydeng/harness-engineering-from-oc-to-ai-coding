@@ -575,7 +575,7 @@
   - 理解模型降级链、渐进披露、质量度量的工程落地方案
   - 了解 Agent Skill 封装模式及其与生产系统集成的差异
 - **前置知识**：Ch5（Skill 开发），Ch2（上下文工程核心）
-- **源材料映射**：`examples/attck-rag/`（Python + Java + Skill 三套实现）
+- **源材料映射**：`examples/attck-rag/`（Python + Java + Skill 三套实现）+ `examples/attck-rag/docs/requirements.md`（需求规格）+ `examples/attck-rag/docs/design.md`（设计文档）+ `docs/planning/specs/java-attck-rag-scorpius-reference-adr.md`（Scorpius 借鉴 ADR）
 - **优先级**：P0（已完成）
 
 #### 大纲
@@ -610,6 +610,9 @@
 - `scripts/run_tests.py`: 100 条 test-prompts 批量验证
 - `python/query.py`: 交互式查询（含输入验证、模型缓存）
 - `python/index_builder.py`: FTS5 建表
+- `docs/requirements.md`: 需求规格文档（功能需求 / 非功能需求 / 约束分类）
+- `docs/design.md`: 设计文档（DDD 四层架构 + 关键接口 + 数据流 + 架构图）
+- `docs/tech-decision-zvec-evaluation.md`: Python 侧 Zvec 评估 ADR
 
 #### Mermaid 图表
 - 三轮方案探索时序图

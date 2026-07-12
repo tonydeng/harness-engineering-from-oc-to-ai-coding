@@ -97,6 +97,7 @@
 | Config + Agent + Skill | Ch3 Art.3.2 | 直接使用 — 完整注释的 opencode.json |
 | 全链路流程图 | Ch7 Art.7.1 | 直接使用 — 案例研究的关键图表 |
 | 7-Agent Pipeline | Ch4 Art.4.2 | 直接使用 — 完整章节 |
+| WORKFLOW_STATE.md 文件交接 | Ch4 Art.4.7 | 改编 — 从文件交接扩展到混合式四层 Handoff 架构（L1 文件式 + L2 选择性阅读 + L3 Schema 验证 + L4 Hook 被动加载） |
 | 安全权限配置 | Ch3 Art.3.2 | 直接使用 — 风险等级表 |
 | AGENTS.md金字塔结构 | Ch2 Art.2.3 | 直接使用 — 模板 |
 | Token效率优化 | Ch6 Art.6.3 | 直接使用 — .opencodeignore, ripgrep, Context7 |
@@ -111,7 +112,7 @@
 | Profile切换 | Ch2 Art.2.3 | 改编 — 聚焦 dev/review/debug 三个 Profile |
 | AGENTS.md规范 | Ch2 Art.2.3 | 直接使用 — 增加分层注入策略 |
 | Pipeline as Team | Ch4 Art.4.2 | 仅引用 — 与 7-Agent Pipeline 对比 |
-| Compaction + Mem0 MCP | Ch6 Art.6.3 | 仅引用 — 跨会话记忆策略 |
+| Compaction + Mem0 MCP | Ch6 Art.6.3, Art.6.14 | 仅引用 — 跨会话记忆策略；Article 6.14 专文展开 Mem0+Cognee 双 MCP 方案 |
 | Bash白名单 | Ch3 Art.3.2 | 仅引用 — 高级权限模式 |
 | 模型降级链 | Ch6 Art.6.3 | 直接使用 — 完整成本优化章节 |
 | Env Guard Plugin | Ch6 Art.6.2 | **直接使用 — 完整代码** |
