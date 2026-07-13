@@ -1,6 +1,6 @@
-# 记忆系统 MCP 模式：Mem0 + Cognee 双 MCP 方案
+# 记忆 MCP 模式：Mem0 与 Cognee
 
-> **Agent（智能体）** 没有持久化记忆时，每个新会话都从零开始。本文聚焦 **Mem0 + Cognee 双 MCP（模型上下文协议）** 方案，用三层记忆架构 + 异步抽取管线，把"会话事实"和"代码结构"分别交给两个原生 MCP 服务器管理。这是 [记忆系统设计](memory-system.md) 的补充篇——前者讲插件选型，本文讲 MCP 服务器组合模式。
+> **Agent（智能体）** 没有持久化记忆时，每个新会话都从零开始。本篇章聚焦 **Mem0 + Cognee 双 MCP（模型上下文协议）** 方案，用三层记忆架构 + 异步抽取管线，把"会话事实"和"代码结构"分别交给两个原生 MCP 服务器管理。这是 [记忆系统设计](memory-system.md) 的子篇章——母篇章讲插件选型与通用 MCP 服务器，本篇章讲 MCP 服务器组合模式的生产级落地。
 
 ## 无持久化记忆的三个痛点
 
@@ -12,7 +12,7 @@ OpenCode + oh-my-openagent 生态在跨会话记忆上存在三组核心痛点�
 
 **痛点三：协作记忆断层。** Sisyphus 委派给 Oracle 的探索过程、Metis 澄清过的需求细节，汇总后即丢弃。下一个智能体无法继承前一个智能体的探索轨迹，导致重复探索同一份代码。
 
-生产调研揭示一个关键反差：被动上下文（AGENTS.md 等启动时加载的文件）使用率 100%，但主动工具（MCP 记忆检索）使用率仅 44%——智能体不会主动调用记忆工具，除非规则强制路由。这一发现直接决定了本方案的设计取向：**记忆加载必须被动触发，记忆路由必须写入 AGENTS.md 钉死**。
+生产实践中观察到：被动上下文（AGENTS.md 等启动时加载的文件）几乎总被智能体使用，但主动工具（MCP 记忆检索）的调用率明显偏低——智能体不会主动调用记忆工具，除非规则强制路由。这一观察与业界"被动注入优于主动调用"的共识一致，直接决定了本方案的设计取向：**记忆加载必须被动触发，记忆路由必须写入 AGENTS.md 钉死**。
 
 ## 三层记忆架构
 
@@ -32,22 +32,72 @@ Episodic 记"发生了什么"，Semantic 记"代码长什么样"，Procedural �
 
 | 系统 | 许可证 | 架构 | LongMemEval | 适用层 |
 |------|--------|------|------------|--------|
-| **Mem0** | Apache-2.0 | 向量 + fact 扁平 | 94.8% | Episodic |
+| **Mem0** | Apache-2.0 | 向量 + fact 扁平 | 94.8%（官方） | Episodic |
 | **Cognee** | Apache-2.0 | ECL 图 + 向量，codebase-aware | — | Semantic |
-| **Zep/Graphiti** | Apache-2.0 | 双时间轴图谱，需 Neo4j | 63.8% | Semantic |
-| **Letta/MemGPT** | Apache-2.0 | OS 分层自管 | — | 方向不符（运行时） |
+| **Zep/Graphiti** | Apache-2.0 | 双时间轴图谱，需 Neo4j | 63.8%（第三方评测） | Semantic |
+| **Letta/MemGPT** | Apache-2.0 | 模仿操作系统内存管理，自带分层记忆 | — | 方向不符（运行时） |
 | **Mneme** | 核心闭源 | 14 种认知类型 | — | 全层（闭源风险） |
-| **腾讯 TencentDB-Agent-Memory** | MIT | L0-L3 四层 + Mermaid 画布 | — | 全层（需开发） |
+| **腾讯 TencentDB-Agent-Memory** | MIT | L0-L3 四层语义金字塔 + Mermaid 符号画布，本地 SQLite 零依赖 | — | 全层（白盒可追溯） |
 
-**关键决策**：Mem0（94.8% 准确率，Token 省 90%）管会话事实，Cognee（codebase-aware，吃 38+ 种源码文件）管代码结构。两者均为 Apache-2.0 且原生 MCP，组合后覆盖 Episodic + Semantic 两层。Letta 方向反了——它是运行时自管记忆而非外挂存储；Mneme 核心闭源且仅 1 star，不推荐生产；腾讯方案 Token 省 61% 但无原生 MCP 需自桥。
+> 数据来源：Mem0 与 Zep 的 LongMemEval 数据来自元宝记忆横评及各项目官方博客（截至 2026-07），第三方独立复测结果有限，读者选型时应以自测为准。
+
+**关键决策**：Mem0 管会话事实，Cognee 管 codebase 结构。两者均为 Apache-2.0 且原生 MCP，组合后覆盖 Episodic + Semantic 两层。Letta 方向反了——它是运行时自管记忆而非外挂存储；Mneme 核心闭源且社区活跃度极低，不推荐生产；腾讯 TencentDB-Agent-Memory 走另一条路——L0-L3 四层语义金字塔 + Mermaid 符号画布，白盒可追溯但需独立部署（详见下节）。
+
+## 腾讯 TencentDB-Agent-Memory 的分层符号方案
+
+六大系统横评中，腾讯 TencentDB-Agent-Memory 是唯一走"分层符号 + 白盒可追溯"路线的方案，与本篇章的 Mem0 + Cognee 组合形成鲜明对比。
+
+### L0-L3 四层语义金字塔
+
+| 层级 | 名称 | 内容形态 | 职责 |
+|------|------|----------|------|
+| **L0** | Conversation | 完整对话记录、工具调用日志 | 最底层事实依据，全量保留 |
+| **L1** | Atom | 从对话中抽取的原子事实，每条带来源链接 | 结构化事实，可独立检索 |
+| **L2** | Scenario | 同类原子事实归纳出的场景模式 | 沉淀任务级经验 |
+| **L3** | Persona | 跨场景沉淀的核心洞察、稳定结论 | Agent 启动时直接调用的高密度知识 |
+
+底层（L0/L1）存数据库，高层（L2/L3）存 Markdown 文件——底层重检索效率，高层重人类可读。每条信息都保留向下追溯的链接，保证"看到结论可以下钻到原始记录"。
+
+### Mermaid 符号画布：短期记忆压缩
+
+腾讯方案最独特的设计是 Mermaid 无限画布——把几十万 Token 的工具调用日志卸载到外部文件系统，上下文只保留轻量级 Mermaid 任务地图（几百 Token），Agent 可通过 `node_id` 随时下钻恢复原文。
+
+```mermaid
+flowchart LR
+    Log["繁杂过程日志<br/>(几十万 Token)"] -->|"1. 卸载完整原文"| FS[("外部文件系统<br/>refs/xxx.md")]
+    Log -->|"2. 提取关系"| MMD["Mermaid 符号图谱<br/>(带 node_id)"]
+    MMD -->|"3. 轻量注入"| Agent(("Agent 上下文<br/>几百 Token"))
+    Agent -. "4. 按 node_id 下钻" .-> FS
+```
+
+实验显示 Flowchart 比 StateDiagram 效果好约 15%——Flowchart 更适合 Agent 自由探索式执行，StateDiagram 更适合严格生命周期的对象。
+
+### 与 Mem0 + Cognee 的关键差异
+
+| 维度 | Mem0 + Cognee（本方案） | 腾讯 TencentDB-Agent-Memory |
+|------|------------------------|---------------------------|
+| **架构取向** | 扁平向量 + 图谱组合 | 分层符号 + 白盒可追溯 |
+| **短期压缩** | 依赖 Compaction | Mermaid 画布 + 上下文卸载 |
+| **可读性** | 黑盒（向量 + 图谱） | 白盒（全链路人类可读 Markdown） |
+| **部署依赖** | Mem0 API Key + Cognee 本地 | 本地 SQLite 零依赖（或腾讯云向量库） |
+| **集成方式** | 原生 MCP | HTTP v2 API + OpenClaw 插件 |
+| **适用场景** | 中大型项目跨会话代码结构记忆 | 长任务上下文压缩 + 企业审计合规 |
+
+**选型建议**：如果你的项目需要**审计可追溯**（金融、医疗、政务场景）或**超长任务**（连续 50+ 步骤的探索式任务），腾讯方案的 Mermaid 画布和白盒设计更有优势。如果追求**轻量即插即用**和**原生 MCP 生态**，本方案的 Mem0 + Cognee 更合适。两者并非互斥——可以用腾讯方案做 L0/L1 的短期压缩与审计，用 Mem0/Cognee 做 Episodic/Semantic 的跨会话沉淀。
+
+> 数据来源：腾讯方案的性能数据（Token 节省 30-61%、任务成功率提升 8-52%）来自项目官方压力测试，第三方独立复测结果有限，读者选型时应以自测为准。
 
 ## Mem0 + Cognee 双 MCP 方案
+
+### 与 memory-system.md 的选型差异
+
+[记忆系统设计](memory-system.md) 推荐了 @modelcontextprotocol/server-memory、Kronvex、Memstate 三款通用 MCP 记忆服务器，适合轻量场景。本文的 Mem0 + Cognee 是专业分工方案——Episodic（会话事实）与 Semantic（代码结构）分层更精细，但部署成本更高（需 Mem0 API Key + Cognee 本地资源）。两者不是替代关系，而是复杂度梯度：小型项目用 memory-system.md 的通用方案即可，需要跨会话代码结构记忆的中大型项目适用本文方案。
 
 ### 分工与配置
 
 Mem0 管 Episodic：会话事实、用户偏好、决策复盘。Cognee 管 Semantic：codebase 结构、依赖关系、调用链。
 
-```jsonc
+```jsonc:.opencode/opencode.json
 // .opencode/opencode.json — 双 MCP 服务器配置
 {
   "mcp": {
@@ -73,7 +123,7 @@ Mem0 管 Episodic：会话事实、用户偏好、决策复盘。Cognee 管 Sema
 
 ### Tool 白名单收紧
 
-两个 MCP 服务器默认暴露 17 个工具，全部开放会让智能体在选择工具时产生歧义。把白名单收紧到 6 个核心工具：
+两个 MCP 服务器默认暴露较多工具（合计十几个），全部开放会让智能体在选择工具时产生歧义。把白名单收紧到 6 个核心工具：
 
 | 服务器 | 保留工具 | 用途 |
 |--------|---------|------|
@@ -82,13 +132,13 @@ Mem0 管 Episodic：会话事实、用户偏好、决策复盘。Cognee 管 Sema
 
 ### 三道防干扰防线
 
-光配 MCP 不够，智能体仍可能乱调用。元宝建议的三道防线把"主动调用率 44%"拉到接近 100%：
+光配 MCP 不够，智能体仍可能乱调用。三道防线把被动加载的优势落地：
 
-1. **Tool 白名单 17→6**——只暴露上述 6 个工具，其余禁用，减少选择歧义。
+1. **Tool 白名单收紧**——只暴露上述 6 个工具，其余禁用，减少选择歧义。
 2. **AGENTS.md 路由规则钉死**——在 AGENTS.md 中写入硬规则：代码结构问题→走 cognee，用户偏好/决策复盘→走 mem0。路由不依赖智能体自觉。
 3. **Mem0 auto-dream**——配置 24 小时 / 5 个 session / 20 条 memories 触发合并去重，防止记忆库膨胀退化。
 
-```text
+```text:AGENTS.md
 // AGENTS.md 片段
 - 检索代码结构、依赖、调用链 → 调用 cognee:recall
 - 检索用户偏好、历史决策、会话事实 → 调用 mem0:search
@@ -132,6 +182,8 @@ flowchart TB
     class M0,C,P mcp
 ```
 
+> 图中紫色节点表示外部状态存储（含 MCP 服务器与文件型 Procedural JSON），非严格意义上的 MCP 服务器。Procedural JSON 归类为"外部存储"是因为它独立于智能体上下文存在。
+
 **四步管线**：
 
 1. **会话进行中**——智能体把原始事件写到 `.opencode/memory/events/` 目录，写文件不阻塞主循环。
@@ -139,9 +191,13 @@ flowchart TB
 3. **代码变更触发 cognee cognify**——git commit 后增量更新 codebase 图谱，只处理变更文件。
 4. **验证成功时写入 Procedural JSON**——给工作流步骤打 importance 1-10 评分，启动时仅加载 importance≥7 的 15-20 条。低分条目定期归档，防止启动加载变慢。
 
+### 与 Compaction 的边界
+
+[上下文压缩](context-compression.md) 的 Compaction 在会话内压缩对话历史，异步管线在会话结束后抽取事实写入 Mem0。两者不冲突：Compaction 是会话内 Token 管理（把长对话压成短摘要仍留在上下文里），管线是跨会话记忆沉淀（把摘要里的事实抽出来存到外部存储）。推荐协同策略：Compaction 触发时同步 dump 事件到 `events/`，worker 在会话结束后抽取；下一会话启动时，Mem0 的事实检索补充 Compaction 摘要可能丢失的细节。
+
 ## 多因子加权检索
 
-单一向量检索的 Hit@1 基线只有 0.275——智能体问"上次怎么解决这个 bug 的"，召回的往往是无关记忆。引入多因子加权：
+单一向量检索的 Hit@1 基线偏低——智能体问"上次怎么解决这个 bug 的"，召回的往往是无关记忆。引入多因子加权：
 
 ```text
 score = 0.45 × vector_similarity
@@ -155,7 +211,7 @@ score = 0.45 × vector_similarity
 - **freshness（0.20）**——14 天半衰期，近期记忆权重更高
 - **importance（0.10）**——Procedural 评分，验证成功的工作流加分
 
-调参后 Hit@1 从 0.275 提升到 0.55，翻了一倍。freshness 因子解决了"三个月前的架构决策已被新方案取代"的过期记忆问题。
+引入多因子加权后，Hit@1 较单一向量基线显著提升（约翻倍），freshness 因子解决了"三个月前的架构决策已被新方案取代"的过期记忆问题。实际提升幅度依赖记忆库规模与查询分布，建议读者在自测环境中重新标定基线。
 
 ## 关键坑
 
@@ -199,7 +255,7 @@ Mem0 和 Cognee 各自会调用 LLM 做抽取和摘要，两个 MCP 叠加 Token
 
 ## 关联章节
 
-- ← [记忆系统设计](memory-system.md)（本文的姊妹篇，讲插件选型视角）
+- ↑ [记忆系统设计](memory-system.md)（母篇章，讲插件选型与通用 MCP 服务器）
 - ← [上下文压缩与Token 预算](context-compression.md)（Compaction 与记忆的协同）
 - → [DCP 与高级上下文管理插件](context/dcp-advanced-plugins.md)（上下文管理与记忆的边界）
-- → [Handoff 架构](../04-workflows/handoff-architecture.md)（跨会话交接与记忆的集成）
+- → [交接架构设计](../04-workflows/handoff-architecture.md)（跨会话交接与记忆的集成）

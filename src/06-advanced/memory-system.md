@@ -7,7 +7,7 @@
 
 缓存是被动的——它存储的是系统预设的内容（系统指令、工具定义、项目知识）。记忆是主动的——它记录的是 Agent 在执行任务过程中的上下文、决策和发现。这是两者的本质区别。记忆系统解决的问题是：当 Agent 从一个 Session 进入下一个 Session 时，如何不忘记之前做过什么、发现过什么、决定了什么。
 
-本文首先澄清"记忆 vs 缓存"的概念差异。然后介绍 OpenCode 记忆插件生态——5 款真实可用的插件，涵盖本地优先、云同步、Claude Code 兼容、蒸馏架构和认知心理学路线。接着分析 Auto-Dream 机制——记忆插件如何自动生成摘要、评估重要度、淘汰低价值记忆。然后介绍 Compaction 与记忆的配合。在安全考虑之后，提供完整的实战选型指南：五款插件速览、全维度对比表、Mermaid 决策树、首选推荐配置、**MCP（模型上下文协议）** 记忆服务器选型和常见误区。读完本文，你将能够根据自身需求选择合适的记忆插件，并配置 Agent 的跨 Session 上下文保持。
+本文首先澄清"记忆 vs 缓存"的概念差异。然后介绍 OpenCode 记忆插件生态——5 款真实可用的插件，涵盖本地优先、云同步、Claude Code 兼容、蒸馏架构和认知心理学路线。接着分析 Auto-Dream 机制——记忆插件如何自动生成摘要、评估重要度、淘汰低价值记忆。然后介绍 Compaction 与记忆的配合。在安全考虑之后，提供完整的实战选型指南：五款插件速览、全维度对比表、Mermaid 决策树、首选推荐配置、**MCP（模型上下文协议）** 记忆服务器选型（含腾讯 TencentDB-Agent-Memory 的 L0-L3 分层方案）和常见误区。读完本文，你将能够根据自身需求选择合适的记忆插件，并配置 Agent 的跨 Session 上下文保持。
 
 > **⏱ 时间有限？先读这些：** 记忆与缓存的区别 → 插件选型 → Auto-Dream 机制 → 实战选型指南（决策树 + 推荐配置）
 
@@ -23,12 +23,13 @@
 
 5. **安全考虑** — 敏感信息保护、多项目隔离、记忆导出与备份。
 
-6. **实战选型指南** — 五款插件速览、全维度对比表、Mermaid 决策树、首选推荐配置（本地优先 + 云同步）、MCP 记忆服务器选型（@modelcontextprotocol/server-memory、Kronvex、Memstate）、常见误区。
+6. **实战选型指南** — 五款插件速览、全维度对比表、Mermaid 决策树、首选推荐配置（本地优先 + 云同步）、MCP 记忆服务器选型（@modelcontextprotocol/server-memory、Kronvex、Memstate、腾讯 TencentDB-Agent-Memory L0-L3 四层方案）、常见误区。
 
 ## 关联章节
 
 - ← [提示词缓存机制](context/prompt-caching.md)（缓存是记忆的基础设施）
 - ← [上下文工程核心](../02-core-concepts/context-engineering-core.md)（上下文工程基础）
+- ↓ [记忆 MCP 模式：Mem0 与 Cognee](memory-mcp-pattern.md)（子篇章，Mem0 + Cognee 双 MCP 方案的生产级落地）
 - → [可观测性](observability.md)（可观测性监控记忆效果）
 
 > **设计说明**：OpenCode 原生不包含语义记忆系统——它的上下文加载机制是文档驱动的（通过 `AGENTS.md`/`CLAUDE.md` 读取项目指令，而非持久化记忆数据库）。本文介绍的插件通过 OpenCode 的 **Plugin（插件）** API 实现记忆能力。其中 Memdir 架构最初来自 Claude Code（《驾驭工程：从 Claude Code 源码到 AI 编码最佳实践》第 24 章），`opencode-claude-memory` 插件将这一架构移植到了 OpenCode 生态。
@@ -714,6 +715,66 @@ Memstate 的特色是结构化记忆——不是简单的键值对或知识图�
 }
 ```
 
+#### 国产方案：腾讯 TencentDB-Agent-Memory
+
+**GitHub**: [TencentCloud/TencentDB-Agent-Memory](https://github.com/TencentCloud/TencentDB-Agent-Memory) · **License**: MIT · **最新版本**: v1.0.0-beta.1（2026-05-29）
+
+上面三款 MCP 记忆服务器都走"扁平向量 + 知识图谱"路线。腾讯的 TencentDB-Agent-Memory 走了另一条路——**L0-L3 四层语义金字塔 + Mermaid 符号画布**，主打白盒可追溯和长任务上下文压缩。
+
+**L0-L3 四层架构**：
+
+| 层级 | 名称 | 内容形态 | 职责 |
+|------|------|----------|------|
+| **L0** | Conversation | 完整对话记录、工具调用日志 | 最底层事实依据，全量保留 |
+| **L1** | Atom | 从对话中抽取的原子事实，带来源链接 | 结构化事实，可独立检索 |
+| **L2** | Scenario | 同类原子事实归纳的场景模式 | 沉淀任务级经验 |
+| **L3** | Persona | 跨场景的核心洞察、稳定结论 | Agent 启动时直接调用 |
+
+底层（L0/L1）存数据库，高层（L2/L3）存 Markdown 文件——底层重检索效率，高层重人类可读。每条信息保留向下追溯的链接，看到结论可以下钻到原始记录。
+
+**Mermaid 符号画布**：腾讯方案最独特的设计。把几十万 Token 的工具调用日志卸载到外部文件系统，上下文只保留轻量级 Mermaid 任务地图（几百 Token），Agent 通过 `node_id` 随时下钻恢复原文。这解决了一个其他记忆系统都没解决的问题——**长任务过程中的上下文膨胀**（而非跨会话的记忆丢失）。
+
+**部署方式**（三种）：
+
+```bash:terminal
+# 方式 1：Docker 容器部署（推荐）
+docker pull agentmemory/hermes-memory:1.0.0-beta
+docker run -d --name hermes-memory -p 8420:8420 \
+  -e MODEL_API_KEY="your-api-key" \
+  -e MODEL_BASE_URL="https://api.lkeap.cloud.tencent.com/v1" \
+  -e MODEL_NAME="deepseek-v3.2" \
+  -v hermes_data:/opt/data \
+  agentmemory/hermes-memory:1.0.0-beta
+
+# 方式 2：OpenClaw 插件
+openclaw plugins install @tencentdb-agent-memory/memory-tencentdb
+
+# 方式 3：独立服务（Node.js 源码运行）
+node --import tsx/esm src/gateway/server.ts
+```
+
+存储后端默认本地 SQLite + sqlite-vec（零依赖），也可切换到腾讯云向量数据库（服务端 embedding + hybridSearch）。
+
+**与五款插件的关键差异**：
+
+| 维度 | opencode-mem 等 5 款插件 | 腾讯 TencentDB-Agent-Memory |
+|------|------------------------|---------------------------|
+| **集成方式** | OpenCode 原生插件（一行配置） | 独立服务 + HTTP API / 插件 |
+| **架构取向** | 扁平存储（向量/文件） | L0-L3 分层 + 白盒可追溯 |
+| **短期压缩** | 依赖 Compaction | Mermaid 画布 + 上下文卸载 |
+| **可读性** | 多为黑盒 | 全链路人类可读 Markdown |
+| **适用场景** | 跨会话记忆保持 | 长任务压缩 + 企业审计合规 |
+
+**适用场景**：
+
+- **长任务上下文压缩**：连续 50+ 步骤的探索式任务（编程开发、行业研究、内容创作）
+- **企业审计合规**：金融、医疗、政务等需要"看到结论可下钻到原始记录"的场景
+- **国产化要求**：需要 MIT 许可证 + 国产技术栈的项目
+
+**与本篇章其他方案的关系**：腾讯方案不是替代品，而是互补——可以用腾讯做 L0/L1 的短期压缩与审计，用 opencode-mem 做跨会话记忆保持，用 Mem0+Cognee（见子篇章）做 Episodic/Semantic 分层沉淀。
+
+> 数据来源：腾讯方案的性能数据（Token 节省 30-61%、任务成功率提升 8-52%）来自项目官方压力测试，第三方独立复测结果有限，读者选型时应以自测为准。
+
 #### 插件 vs MCP 服务器：如何选
 
 | 维度 | 插件方案 | MCP 服务器方案 |
@@ -820,4 +881,5 @@ Memstate 的特色是结构化记忆——不是简单的键值对或知识图�
 - [ ] 说明 Compaction 如何与记忆系统协同工作
 - [ ] 使用决策树根据自身场景做出合理的记忆插件选型
 - [ ] 对比插件方案和 MCP 服务器方案的适用场景
+- [ ] 说明腾讯 TencentDB-Agent-Memory 的 L0-L3 四层架构与 Mermaid 画布机制
 - [ ] 识别记忆插件选型的常见误区

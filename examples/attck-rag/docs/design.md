@@ -88,7 +88,7 @@ flowchart TB
 | 关系数据库 | PostgreSQL | 16+ | 启用 pgvector 扩展 |
 | JDK | OpenJDK | 17 | LTS 版本 |
 | LLM 推理 | Ollama | latest | 兼容 OpenAI `/v1/chat/completions` 接口 |
-| Embedding 模型 | bge-small-zh-v1.5 | - | 768 维，约 2GB，CPU 推理 |
+| Embedding 模型 | nomic-embed-text | - | 768 维，通过 Ollama API 调用 |
 | LLM 模型 | qwen2.5 | 3B / 7B 量化 | EXACT/FACTUAL 用 3B，ANALYSIS 用 7B |
 
 ### Spring AI 1.1.8 关键 API 注意事项
@@ -235,7 +235,7 @@ flowchart TB
 
 ## 五、方案 C 借鉴设计
 
-依据 ADR 推荐方案 C，从 Scorpius（Qdrant + Spring AI 2.0 + Modular RAG）选择性借鉴，不照搬实现。
+依据 ADR 推荐方案 C，从 Scorpius（Qdrant + Spring AI + Modular RAG）选择性借鉴，不照搬实现。Spring AI 2.0 尚未 GA，本项目使用 1.1.8 GA 版本。
 
 ### 5.1 metadata 预过滤（Phase 2）
 
@@ -465,39 +465,52 @@ server:
   port: 8000
 
 spring:
+  application:
+    name: attck-rag
+
+  # ---- PostgreSQL + pgvector ----
   datasource:
     url: jdbc:postgresql://localhost:5432/attck_rag
     username: postgres
     password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  # ---- Spring AI (Scorpius: OpenAI-compatible client → Ollama) ----
   ai:
+    # OpenAI-compatible client 指向 Ollama（Scorpius 标准配置风格）
     openai:
-      base-url: http://localhost:11434  # Ollama 兼容 OpenAI 接口
-      api-key: ollama                    # 占位符，Ollama 不校验
+      base-url: http://localhost:11434/v1
+      api-key: ollama  # Ollama API key 占位
       chat:
         options:
           model: qwen2.5:7b-instruct-q4_K_M
-          temperature: 0.3
+          temperature: 0.1
       embedding:
         options:
-          model: bge-small-zh-v1.5
+          model: nomic-embed-text  # Ollama 支持的 embed 模型
+
     vectorstore:
       pgvector:
-        index-type: ivfflat
-        distance-type: cosine_distance
+        index-type: IVFFlat
+        distance-type: COSINE_DISTANCE
         dimensions: 768
 
+# ---- ATT&CK RAG 自定义配置 ----
 attck:
   rag:
+    # 模型降级链（按查询类型路由不同模型）
     models:
       exact: qwen2.5:3b-instruct-q4_K_M
       factual: qwen2.5:3b-instruct-q4_K_M
       analysis: qwen2.5:7b-instruct-q4_K_M
+    # 检索参数
     retrieval:
       top-k: 5
-      similarity-threshold: 0.7
+      similarity-threshold: 0.3
       rrf-constant: 60
-      over-retrieve-factor: 3
-    source-path: ../attck-knowledge/src
+      over-retrieve-factor: 2
+    # 数据源路径 (mdBook 源码)
+    source-path: /path/to/attck-knowledge/src
 ```
 
 ### AttckRagProperties 配置绑定
@@ -524,6 +537,7 @@ attck:
 |--------|------|------|
 | 向量数据库 | pgvector | 单实例部署，教学门槛低，不引入 Qdrant |
 | AI 框架 | Spring AI 1.1.8 GA | API 稳定，已发 Maven Central |
+| Embedding 模型 | nomic-embed-text | Ollama 原生支持，无需额外 Python 依赖；768 维与 pgvector 索引匹配 |
 | 检索融合 | 应用层手写 RRF | 透明可见，不依赖框架黑箱 Advisor |
 | LLM 客户端 | Spring AI OpenAI 客户端指向 Ollama | 兼容 `/v1/chat/completions`，切换真实 OpenAI 仅改 `base-url` |
 | metadata 过滤 | SQL `WHERE` 子句（Phase 2） | 借鉴 Qdrant payload 思想，用 SQL 实现等价效果 |
