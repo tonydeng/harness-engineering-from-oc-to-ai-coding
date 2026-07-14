@@ -676,7 +676,7 @@ OpenCode 主要在终端运行，与 Cursor 的编辑器内嵌体验相比，存
 **缓解方案**：
 
 - 使用 VSCode 集成终端，减少窗口切换
-- 配置 `opencode config set editor.codeLens true` 启用代码透镜
+- 在 `opencode.json` 中设置 `"editor": { "codeLens": true }` 启用代码透镜
 - 使用 OMO 的编辑器插件（开发中）
 
 ### 4.2 局限二：学习曲线较陡

@@ -719,11 +719,11 @@ oh-my-opencode-slim 不仅仅是一个"开箱即用的编排插件"——它的�
 
 - **如果想让 Plugin 支持并行 Agent 执行**：参考 `Promise.all` + git worktree 隔离模式（见 slim 的 Worktrees 集成）
 - **如果想让 Plugin 支持更长周期的后台任务**：参考 `session:tick` + 任务持久化（将任务状态写入文件或数据库）
-- **如果想让 Plugin 支持可视化 Dashboard**：参考 [Plugin API 的 UI 扩展点](../appendix-b/opencode/plugins.md)
+- **如果想让 Plugin 支持可视化 Dashboard**：参考 [OpenCode **Plugin（插件）** 系统参考](../appendix-b/opencode/plugins.md) 中的 UI 扩展点
 
 ## 关联章节
 
 - → [oh-my-opencode-slim：轻量级 Agent 编排方案](../04-workflows/slim-alternative.md) — slim 的使用视角（如果你还不熟悉 slim 的基本用法，先读这篇）
 - → [自定义 **Agent（智能体）** 与 **Plugin（插件）**](custom-agents.md) — Plugin API 的完整参考（`definePlugin`、Hook 点体系、Tool 注册）
-- ← [Plugin 系统概述](../appendix-b/opencode/plugins.md) — OpenCode Plugin 系统的全景
-- → [案例研究：团队级 Skill 市场](../07-case-studies/case-skills-marketplace.md) — Plugin 在企业团队中的实际应用
+- ← [OpenCode **Plugin（插件）** 系统参考](../appendix-b/opencode/plugins.md) — OpenCode Plugin 系统的全景
+- → [案例：团队级 **Skill（技能）** 市场](../07-case-studies/case-skills-marketplace.md) — Plugin 在企业团队中的实际应用
