@@ -151,13 +151,16 @@ OpenCode 在 `opencode.json` 中配置 MCP 服务器，支持本地（stdio）�
 
 ```jsonc:terminal
 {
-  "mcpServers": {
+  "mcp": {
     "my-local-server": {
-      "command": "npx",
-      "args": ["-y", "my-mcp-command"]
+      "type": "local",
+      "command": ["npx", "-y", "my-mcp-command"],
+      "enabled": true
     },
     "my-remote-server": {
-      "url": "https://example.com/mcp"
+      "type": "remote",
+      "url": "https://example.com/mcp",
+      "enabled": true
     }
   }
 }
