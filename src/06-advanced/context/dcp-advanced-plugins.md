@@ -95,7 +95,7 @@ flowchart TB
 
 ```jsonc:~/.config/opencode/dcp.jsonc
 {
-  "$schema": "https://raw.githubusercontent.com/Opencode-DCP/opencode-dynamic-context-pruning/master/dcp.schema.json",
+  "$schema": "https://raw.githubusercontent.com/opencode-dcp/opencode-dynamic-context-pruning/master/dcp.schema.json",
   "enabled": true,
   "debug": false,
   "pruneNotification": "detailed",
