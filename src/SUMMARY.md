@@ -80,6 +80,7 @@
   - [OpenCode Agent 架构](appendix-b/opencode/agent-architecture.md)
   - [OpenCode SDK 参考](appendix-b/opencode/sdk.md)
   - [OpenCode Agent SDK 编程](appendix-b/opencode/agent-sdk.md)
+  - [OpenCode Server 接口参考](appendix-b/opencode/interfaces.md)
   - [OpenCode 生态参考](appendix-b/opencode/ecosystem.md)
 - [附录 C Claude Code](appendix-c/README.md)
   - [Claude Code 内置能力](appendix-c/claudecode/capabilities.md)
