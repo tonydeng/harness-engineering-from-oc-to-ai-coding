@@ -1123,14 +1123,6 @@ A：检查"启动条件"那一列——typescript 需要项目里有 `typescript
 
 ---
 
-## 相关章节
-
-- → [OpenCode 内置能力](capabilities.md) — LSP 在 OpenCode 整体能力版图中的位置
-- → [OpenCode Plugin 系统参考](plugins.md) — Plugin 可以拦截 LSP 事件做额外处理
-- → [OpenCode SDK 与程序化集成](sdk.md) — 通过 SDK 也能间接消费 LSP 诊断结果
-
----
-
 ## MCP 集成 —— 作为 Client
 
 > OpenCode 内置 **MCP（Model Context Protocol，模型上下文协议）** client 能力，可以把外部工具/数据源接入 Agent 工作流；社区另有第三方项目 `opencode-mcp` 反向把 OpenCode 暴露为 MCP server 供其他客户端调用。本章按场景讲清楚两条路径。
