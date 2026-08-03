@@ -697,7 +697,7 @@ OpenCode 的可观测性通过 `logLevel` 来控制：
 1. 如果频繁触发压缩 → `reserved` 值不足，增加至 15000-20000
 2. 如果从不触发压缩→ `compaction.auto` 可以保持为 `true`，无需操心
 3. 如果模型频繁返回超限错误 → 使用更小的模型或减少一次性提交的代码量
-4. 如果需要监控 Token 使用 → 设置 `logLevel: "DEBUG"` 查看详细日志，或使用 [DCP 插件](https://github.com/Opencode-DCP/opencode-dynamic-context-pruning) 的 `/dcp context` 命令查看 Token 使用明细
+4. 如果需要监控 Token 使用 → 设置 `logLevel: "DEBUG"` 查看详细日志，或使用 [DCP 插件](https://github.com/opencode-dcp/opencode-dynamic-context-pruning) 的 `/dcp context` 命令查看 Token 使用明细
 
 ### 团队级预算管理策略
 

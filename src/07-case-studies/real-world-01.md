@@ -252,14 +252,15 @@ AGENTS.md 是整个项目的"宪法"。下面是 `/init` 自动生成的内容�
       "model": "gpt-4o"
     }
   },
-  "mcpServers": {
+  "mcp": {
     "postgres-schema": {
+      "type": "local",
       "description": "连接 PostgreSQL 实例，用于 Schema 验证和查询调试",
-      "command": "npx",
-      "args": ["@opencode/mcp-postgres", "--connection-string", "${DB_URL}"],
-      "env": {
+      "command": ["npx", "@opencode/mcp-postgres", "--connection-string", "${DB_URL}"],
+      "environment": {
         "DB_URL": "postgresql://localhost:5432/user_service"
-      }
+      },
+      "enabled": true
     }
   },
   "permissions": [
@@ -291,7 +292,7 @@ AGENTS.md 是整个项目的"宪法"。下面是 `/init` 自动生成的内容�
 
 ### Plugin、MCP 与权限扩展
 
-上面的配置中 `mcpServers` 段定义了一个 PostgreSQL MCP 连接器。它的作用是在 Agent 生成 Prisma 查询代码时，可以实时检查数据库 Schema 是否匹配：
+上面的配置中 `mcp` 段定义了一个 PostgreSQL MCP 连接器。它的作用是在 Agent 生成 Prisma 查询代码时，可以实时检查数据库 Schema 是否匹配：
 
 ```bash:terminal-session.md
 > Agent 执行 Prisma Schema 验证时通过 MCP 检查数据库...
@@ -653,12 +654,13 @@ OpenAPI 规范（也叫 Swagger）是描述 API 契约的标准格式。把 Open
 
 ```json:opencode.json
 {
-  "mcpServers": {
+  "mcp": {
     "openapi-schema": {
+      "type": "local",
       "description": "暴露 OpenAPI 规范给 Agent，用于 API 实现对齐",
-      "command": "npx",
-      "args": ["@opencode/mcp-openapi", "--file", "openapi.yaml"],
-      "env": {}
+      "command": ["npx", "@opencode/mcp-openapi", "--file", "openapi.yaml"],
+      "environment": {},
+      "enabled": true
     }
   }
 }

@@ -846,14 +846,15 @@ Sourcegraph 的 **SCIP（Source Code Intelligence Protocol）** 是一种语言�
 
 ```json:opencode.json
 {
-  "mcpServers": {
+  "mcp": {
     "sourcegraph": {
-      "command": "uvx",
-      "args": ["sourcegraph-mcp"],
-      "env": {
+      "type": "local",
+      "command": ["uvx", "sourcegraph-mcp"],
+      "environment": {
         "SOURCEGRAPH_URL": "https://sourcegraph.com",
         "SOURCEGRAPH_TOKEN": "${SOURCEGRAPH_TOKEN}"
-      }
+      },
+      "enabled": true
     }
   }
 }
@@ -867,13 +868,14 @@ vexp 是一个本地优先的上下文引擎，为代码库构建依赖图（DAG
 
 ```json:opencode.json
 {
-  "mcpServers": {
+  "mcp": {
     "vexp": {
-      "command": "vexp-mcp",
-      "args": ["--port", "3001"],
-      "env": {
+      "type": "local",
+      "command": ["vexp-mcp", "--port", "3001"],
+      "environment": {
         "VEXP_TOKEN_BUDGET": "8000"
-      }
+      },
+      "enabled": true
     }
   }
 }

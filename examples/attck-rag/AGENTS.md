@@ -60,7 +60,9 @@ examples/attck-rag/
             └── application.yml
 └── docs/                     ← 评估与事件记录（决策背景材料，只读参考）
     ├── tech-decision-zvec-evaluation.md  ← Zvec 替换 sqlite-vec 技术决策报告（ADR）
-    └── context-overflow-incident.md      ← 评估过程 GLM-5.2 上下文超限事件记录
+    ├── context-overflow-incident.md      ← 评估过程 GLM-5.2 上下文超限事件记录
+    ├── requirements.md                   ← Java 侧需求规格文档
+    └── design.md                         ← Java 侧设计文档（DDD 四层架构 + 关键接口 + 数据流）
 ```
 
 ## 运行命令
