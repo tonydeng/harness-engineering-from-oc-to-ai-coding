@@ -138,7 +138,7 @@ MCP 定义了三种交互原语（Tool / Resource / **Prompt（提示词）**）
 | stdio | 本地子进程 | 低延迟、高安全 |
 | streamable-http | 远程服务 | 灵活部署，跨网络调用 |
 
-MCP 服务器可以配置 OAuth 认证，保护远程服务的访问权限。OpenCode 在 `opencode.json` 的 `mcpServers` 字段中管理所有 MCP 连接，包括认证信息。
+MCP 服务器可以配置 OAuth 认证，保护远程服务的访问权限。OpenCode 在 `opencode.json` 的 `mcp` 字段中管理所有 MCP 连接，包括认证信息。
 
 → [MCP 服务器](../../06-advanced/mcp-servers.md) 章节有完整的 MCP 开发和配置指南。
 

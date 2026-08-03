@@ -26,6 +26,7 @@
 | [Ultrawork 模式](ultrawork-mode.md) | 高效的分配-执行-验证循环，oh-my-openagent 的旗舰工作流 |
 | [Prometheus 规划模式](prometheus-mode.md) | 访谈式需求收集与 Atlas 执行指挥工作流 |
 | [多 Agent 协作](multi-agent-collab.md) | 任务拆分、依赖管理、结果合并与冲突解决策略 |
+| [交接架构设计](handoff-architecture.md) | 跨会话 Handoff 四层架构：文件式 + 选择性阅读 + Schema 验证 + Hook 被动加载 |
 | [自定义工作流](custom-workflows.md) | 使用 Workflow DSL 定义自定义流程、门禁和回滚逻辑 |
 | [Agent 派生模式](agent-derivation.md) | 从父 Agent 动态生成子 Agent 处理子任务的设计模式 |
 | [Teams 并行 Agent 协作](teams-collaboration.md) | 同一进程内多 Agent 实例的并行协作机制与通信协议 |

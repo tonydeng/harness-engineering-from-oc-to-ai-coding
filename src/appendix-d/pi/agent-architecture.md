@@ -285,7 +285,7 @@ export default function (pi: ExtensionAPI) {
 | 工具 | MCP 集成方式 | 设计理念 |
 |------|-------------|---------|
 | **Pi** | Extension 桥接 | "一切皆 Extension"——MCP 是 Extension 的一种 |
-| **OpenCode** | 原生内置（`mcpServers` 配置） | "开箱即用"——MCP 作为一等公民 |
+| **OpenCode** | 原生内置（`mcp` 配置） | "开箱即用"——MCP 作为一等公民 |
 | **Claude Code** | 子进程 MCP 服务器 | "协议化通信"——MCP 通过子进程管理 |
 
 > 更多关于 MCP 协议的讨论见 → [MCP 协议](../../appendix-b/mcp.md)。Pi 的 Extension 体系参考 → [扩展体系详解](../customization.md)。

@@ -15,7 +15,7 @@ MCP 是 OpenCode 生态中让 Agent 突破工具边界的基础设施。如果�
 
 1. **MCP 协议概览** — MCP 的核心概念：MCP 是 AI Agent 的"API 集成层"，定义了一套标准的工具/资源/提示接口。对比 Plugin（内扩展）与 MCP（外连接）的架构差异，展示 MCP 能做什么：数据库查询、API 调用、文件系统操作、搜索引擎、AI 服务调用等。
 
-2. **MCP 配置详解** — 三种传输类型的配置方法与选型建议：stdio 适用于本地子进程（低延迟、高安全）、streamable-http 适用于远程服务（灵活部署、跨网络）、websocket ⚠️ 已废弃（2026-07-28 规范移除，不推荐新项目使用）。配置格式围绕 `opencode.json` 中的 `mcpServers` 段展开，包括环境变量管理的最佳实践。
+2. **MCP 配置详解** — 三种传输类型的配置方法与选型建议：stdio 适用于本地子进程（低延迟、高安全）、streamable-http 适用于远程服务（灵活部署、跨网络）、websocket ⚠️ 已废弃（2026-07-28 规范移除，不推荐新项目使用）。配置格式围绕 `opencode.json` 中的 `mcp` 段展开，包括环境变量管理的最佳实践。
 
 3. **MCP 与 ToolRegistry 集成** — 对 LLM 而言，内置 Tool 和 MCP Tool 完全无差别——它们共享同一套 ToolRegistry。解析 MCP Tool 的完整生命周期：注册、发现、调用、结果返回。介绍内置 OMO MCP 服务器（Exa WebSearch、Context7、Grep.app）作为参考实现。
 

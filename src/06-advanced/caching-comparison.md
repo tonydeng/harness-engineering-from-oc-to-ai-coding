@@ -103,7 +103,7 @@ OpenCode 采用两层压缩：
 
 | 项目/插件 | 说明 | 链接 |
 |----------|------|------|
-| **DCP 插件** | OpenCode 插件，AI 驱动的深度上下文剪枝，与 Compaction 互补 | [Dynamic Context Pruning Plugin](https://github.com/Opencode-DCP/opencode-dynamic-context-pruning) |
+| **DCP 插件** | OpenCode 插件，AI 驱动的深度上下文剪枝，与 Compaction 互补 | [Dynamic Context Pruning Plugin](https://github.com/opencode-dcp/opencode-dynamic-context-pruning) |
 | **opencode** | 主仓库文档含缓存配置指南和性能指标 | [GitHub: anomalyco/opencode](https://github.com/anomalyco/opencode) |
 | **TokenPilot**（学术） | Cache-Efficient Context Management for LLM Agents，arXiv 2606.17016 | [arXiv:2606.17016](https://arxiv.org/abs/2606.17016) |
 | **opencode-cache-hit** | 社区 TUI 侧边栏插件，实时监控缓存命中率和 Token 趋势 | [opencode-cache-hit](https://github.com/zhumengzhu/opencode-cache-hit) |

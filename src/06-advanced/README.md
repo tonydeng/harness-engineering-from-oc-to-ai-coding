@@ -48,6 +48,7 @@
 | [上下文注入与检索](context/context-injection-patterns.md) | 延迟加载、预取、分层上下文三种注入模式，AST 语义分块、Context-RAG 四层频谱和 MCP 检索工具 |
 | [DCP 与高级上下文管理插件](context/dcp-advanced-plugins.md) | DCP/ACM/Context Guard/Context Manager 四款生产级插件 |
 | [记忆系统设计](memory-system.md) | 记忆系统设计与 5 款插件选型：分层架构、Auto-Dream、Compaction 协同、决策树、MCP 记忆服务器 |
+| [记忆 MCP 模式：Mem0 与 Cognee](memory-mcp-pattern.md) | ↳ 记忆系统设计的子篇章：Mem0 + Cognee 双 MCP 方案、三层记忆架构、六大系统横评、异步抽取管线、多因子加权检索 |
 | [上下文质量度量](context/context-quality-metrics.md) | 四大质量框架、5 个黄金指标和 CLI 监控命令 |
 
 ### 安全与沙箱 (Security & Sandbox)

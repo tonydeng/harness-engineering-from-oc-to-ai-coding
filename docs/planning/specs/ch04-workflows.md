@@ -6,7 +6,7 @@
 
 **章节核心主题**：从会用单个模式到能设计完整工作流——工作流选型与编排实战。
 
-> **章节规模**：6 篇文章（5 现有 + 1 新增），5 篇修改
+> **章节规模**：7 篇文章（5 现有 + 2 新增），5 篇修改
 
 ### 创作辅助
 
@@ -499,6 +499,80 @@ flowchart TB
 
 ---
 
+### Article 4.7: 交接架构设计（P0 — 跨会话 Handoff）
+- **阅读时间**：20 min
+- **学习目标**：
+  - 理解跨会话 Handoff 的三组核心痛点（信息丢失 / 重复劳动 / 上下文膨胀）
+  - 掌握三种主流交接机制（文件式 / 命令式 / Hook 被动加载）的优劣对比
+  - 理解混合式四层架构（L1 文件式 + L2 选择性阅读 + L3 Schema 验证 + L4 Hook 被动加载）
+  - 掌握 MANIFEST.json 清单文件的设计与 Context Epoch 规则
+  - 能够分阶段实施 Handoff 架构（Phase 1-4）
+- **前置知识**：Article 4.2（多 Agent 协作中的 WORKFLOW_STATE.md 交接），Ch6 §6.4（上下文压缩）
+- **源材料映射**：`docs/planning/specs/agent-handoff-memory-spec.md`（Handoff 设计规格）+ Scorpius `.handoff/current.md` 实践 + OpenCode `/handoff` 命令 + DCP `compress` 工具
+- **优先级**：P0（已完成）
+
+#### 大纲
+1. 问题陈述：跨会话交接的三组核心痛点
+   - 痛点一：会话信息丢失（无 Schema 验证、Token 爆炸 vs 关键决策丢失）
+   - 痛点二：无持久化记忆，重复劳动（70K Token 项目上下文反复加载）
+   - 痛点三：上下文膨胀与检索矛盾（被动上下文 100% vs 主动工具 44%）
+2. 三种 Handoff 机制对比
+   - 文件式交接（Scorpius `.handoff/current.md` + `archive/`）
+   - 命令式交接（OpenCode `/handoff` + DCP `compress`）
+   - Hook 被动加载（Claude Code `SessionStart` / `PreCompact`）
+   - 关键洞察：Handoff 必须设计为被动加载
+3. 混合式四层架构
+   - L1 文件式交接：`.handoff/MANIFEST.json` + `current.md` + `archive/`
+   - L2 选择性阅读：MANIFEST 声明每文件摘要 + Token 估算，按需读取
+   - L3 Schema 验证：JSON schema 强制校验 + 文件锁（`flock`）防并发
+   - L4 Hook 被动加载：SessionStart 自动 `cat` MANIFEST + PreCompact 紧急 dump
+4. MANIFEST.json 完整示例
+   - 字段设计：id / created_at / epoch / summary / key_decisions / files / token_estimate / priority
+   - Context Epoch 三规则：epoch 递增 / 跨 epoch 引用需标注 / 压缩时保留最近 3 个 epoch
+5. 分阶段实施路径
+   - Phase 1：L1 文件式交接 + `/handoff` 命令
+   - Phase 2：L2 选择性阅读 + MANIFEST.json
+   - Phase 3：L3 Schema 验证 + pre-commit hook
+   - Phase 4：L4 Hook 被动加载
+6. 常见反模式
+   - 全量读取 archive/（Token 瞬间冲到 70K+）
+   - 无 Schema 约束的 current.md（格式漂移、并发覆盖）
+   - 依赖智能体自觉调用 `/handoff`（44% 使用率）
+
+#### 核心概念
+- **被动加载优于主动调用**：被动上下文使用率 100% vs 主动工具 44%，Handoff 必须设计为被动加载
+- **MANIFEST.json 是交接的"目录页"**：不是全文，而是摘要 + 指针，让智能体按需读取
+- **Context Epoch 是会话的"版本号"**：每次交接递增，跨 epoch 引用需标注，压缩时保留最近 3 个
+
+#### 代码/配置示例
+- MANIFEST.json 完整示例（含 7 个字段）
+- 四层架构的 Mermaid flowchart TB 图
+- Phase 1-4 分阶段实施配置
+
+#### Mermaid 图表
+- 混合式四层架构数据流图（flowchart TB，含 L1-L4 节点 + SessionStart/PreCompact Hook + Agent 闭环）
+
+#### 关联章节
+- ← Article 4.2（多 Agent 协作中的 WORKFLOW_STATE.md 交接模式）
+- → Article 6.4（上下文压缩与 Token 预算，DCP `compress` 工具用法）
+- → Article 6.7（记忆系统设计，Handoff 与持久化记忆的集成）
+
+#### 验证标准
+- [ ] 文章 ≥ 200 行有效内容
+- [ ] 包含三组痛点的完整描述（含 100% vs 44% 数据）
+- [ ] 包含三种机制对比表
+- [ ] 包含四层架构表 + Mermaid 图
+- [ ] 包含 MANIFEST.json 完整示例
+- [ ] 包含 Phase 1-4 分阶段实施路径
+- [ ] 包含至少 3 个反模式
+
+**创作辅助**:
+- 思维框架：调查先行（从 Scorpius 实践和生产调研数据出发）
+- 人物视角：Karpathy（构建即理解——从痛点推导架构）
+- 理由：Handoff 架构是跨会话协作的核心基础设施
+
+---
+
 ## 团队协作工作流
 
 ### 团队分工
@@ -581,3 +655,5 @@ flowchart TB
 - Article 4.4: 自定义工作流（原 Article 4.3，编号顺移）
 - Article 4.5: Agent 派生模式（原 Article 4.4，编号顺移）
 - Article 4.6: Teams 多进程协作（原 Article 4.5，编号顺移）
+
+**2026-07-12**：新增 Article 4.7 交接架构设计（`src/04-workflows/handoff-architecture.md`）。基于 `docs/planning/specs/agent-handoff-memory-spec.md` 规格文档，覆盖跨会话 Handoff 的四层架构（L1 文件式 + L2 选择性阅读 + L3 Schema 验证 + L4 Hook 被动加载）和 MANIFEST.json 设计。当前 Ch4 文章数为 7 篇（含 slim-alternative 为 8 篇）。

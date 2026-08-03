@@ -26,7 +26,7 @@
 
 **true-mem** ([rizal72/true-mem](https://github.com/rizal72/true-mem)) 是另一个记忆插件实现。在[记忆系统设计](../06-advanced/memory-system.md)中被引用。
 
-**DCP Plugin** ([Opencode-DCP/opencode-dynamic-context-pruning](https://github.com/Opencode-DCP/opencode-dynamic-context-pruning)) 是一个动态上下文裁剪插件，用于优化 Token 使用。在[上下文压缩与Token 预算](../06-advanced/context-compression.md)中被引用。
+**DCP Plugin** ([opencode-dcp/opencode-dynamic-context-pruning](https://github.com/opencode-dcp/opencode-dynamic-context-pruning)) 是一个动态上下文裁剪插件，用于优化 Token 使用。在[上下文压缩与Token 预算](../06-advanced/context-compression.md)中被引用。
 
 **OpenCode Issue #18100** ([anomalyco/opencode#18100](https://github.com/anomalyco/opencode/issues/18100)) 是 OpenCode 项目的一个 Issue，讨论了 Agent 派生模式的相关问题。在[Agent 派生模式](../04-workflows/agent-derivation.md)中被引用。
 
